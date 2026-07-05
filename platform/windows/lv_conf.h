@@ -32,11 +32,8 @@
 #define LV_DEF_REFR_PERIOD  16      /* ~60Hz */
 #define LV_DPI_DEF          130
 
-#define LV_TICK_CUSTOM  1
-#if LV_TICK_CUSTOM
-    #define LV_TICK_CUSTOM_INCLUDE  <SDL2/SDL.h>
-    #define LV_TICK_CUSTOM_SYS_TIME_EXPR  (SDL_GetTicks())
-#endif
+// LV_TICK_CUSTOM was a LVGL v8 mechanism — it is NOT supported in LVGL v9+.
+// The tick source is set via lv_tick_set_cb(SDL_GetTicks) in lv_port_sdl_init().
 
 /*====================
    LOGGING

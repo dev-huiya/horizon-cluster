@@ -2,6 +2,7 @@
 #include "lvgl.h"
 #include <cstring>
 #include <vector>
+#include <cstdio>
 
 static SDL_Renderer* g_renderer = nullptr;
 static SDL_Texture*  g_texture  = nullptr;
@@ -12,19 +13,39 @@ static int           g_height   = 0;
 // Display flush callback
 // ---------------------------------------------------------------------------
 static void sdl_flush(lv_display_t* disp, const lv_area_t* area, uint8_t* px_map) {
+    static uint32_t flushCount = 0;
+    ++flushCount;
+
     if (!g_renderer || !g_texture) {
+        if (flushCount % 60 == 1) {
+            fprintf(stderr,
+                "[FLUSH flush#%u] SKIPPED — renderer=%s texture=%s\n",
+                flushCount,
+                g_renderer ? "OK" : "NULL",
+                g_texture  ? "OK" : "NULL");
+            fflush(stderr);
+        }
         lv_display_flush_ready(disp);
         return;
     }
+
     int w = area->x2 - area->x1 + 1;
     int h = area->y2 - area->y1 + 1;
 
     SDL_Rect rect = { area->x1, area->y1, w, h };
-    SDL_UpdateTexture(g_texture, &rect, px_map, w * 4);
-
+    int rc1 = SDL_UpdateTexture(g_texture, &rect, px_map, w * 4);
     SDL_RenderClear(g_renderer);
     SDL_RenderCopy(g_renderer, g_texture, nullptr, nullptr);
     SDL_RenderPresent(g_renderer);
+
+    if (flushCount % 60 == 1) {
+        fprintf(stderr,
+            "[FLUSH flush#%u] area=(%d,%d,%d,%d) w=%d h=%d UpdateTexture=%d\n",
+            flushCount,
+            area->x1, area->y1, area->x2, area->y2,
+            w, h, rc1);
+        fflush(stderr);
+    }
 
     lv_display_flush_ready(disp);
 }
@@ -38,6 +59,10 @@ void lv_port_sdl_init(SDL_Window* window, SDL_Renderer* renderer,
     g_renderer = renderer;
     g_width    = width;
     g_height   = height;
+
+    // LVGL v9 removed LV_TICK_CUSTOM — must call lv_tick_set_cb() explicitly.
+    // SDL_GetTicks() returns ms since SDL_Init(), which is exactly what LVGL needs.
+    lv_tick_set_cb((lv_tick_get_cb_t)SDL_GetTicks);
 
     g_texture = SDL_CreateTexture(renderer,
                                   SDL_PIXELFORMAT_ARGB8888,
