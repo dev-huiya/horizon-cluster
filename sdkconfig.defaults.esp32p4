@@ -1,0 +1,9 @@
+CONFIG_IDF_TARGET="esp32p4"
+
+# C++ shared core (VehicleStateBuilder, DecodeTask, LVGL UI)
+CONFIG_COMPILER_CXX_EXCEPTIONS=y
+CONFIG_COMPILER_CXX_RTTI=y
+CONFIG_COMPILER_WARNINGS_AS_ERRORS=y
+
+# FreeRTOS — decode on Core0, LVGL on Core1 (V2 wiring unchanged)
+CONFIG_FREERTOS_HZ=1000
