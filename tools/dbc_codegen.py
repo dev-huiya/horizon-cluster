@@ -238,14 +238,27 @@ def gen_encode_cpp(out_dir: Path, bus: str, signals: list) -> None:
         lines.append( "    std::memset(f.data, 0, 8);")
         for sig in sigs:
             fname_s, _, start, length, scale, offset, ctype, _ = sig
-            byte_idx = start // 8
-            bit_off  = start % 8
-            mask     = (1 << length) - 1
+            mask = (1 << length) - 1
             if ctype == "float":
                 raw = f"(uint32_t)((cache.{fname_s} - {offset}f) / {scale}f)"
             else:
                 raw = f"(uint32_t)(cache.{fname_s})"
-            lines.append(f"    f.data[{byte_idx}] |= (uint8_t)(({raw} & 0x{mask:X}U) << {bit_off});")
+            lines.append(f"    {{")
+            lines.append(f"        uint32_t raw_ = {raw} & 0x{mask:X}U;")
+            # Write the raw value bit-by-bit across as many bytes as needed
+            bits_written = 0
+            bit_pos = start
+            while bits_written < length:
+                byte_idx = bit_pos // 8
+                bit_off  = bit_pos % 8
+                bits_in_byte = min(8 - bit_off, length - bits_written)
+                byte_mask = (1 << bits_in_byte) - 1
+                lines.append(
+                    f"        f.data[{byte_idx}] |= (uint8_t)(((raw_ >> {bits_written}) & 0x{byte_mask:X}U) << {bit_off});"
+                )
+                bits_written += bits_in_byte
+                bit_pos += bits_in_byte
+            lines.append(f"    }}")
         lines.append("    return f;")
         lines.append("}")
         lines.append("")
