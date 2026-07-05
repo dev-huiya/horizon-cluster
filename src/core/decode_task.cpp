@@ -8,6 +8,7 @@ void DecodeVH(const VhFrame& frame, VHSignalCache& cache, uint32_t now_ms);
 
 #include <chrono>
 #include <thread>
+#include <cstdio>
 
 namespace {
 
@@ -44,6 +45,8 @@ void DecodeTaskRun(
         return (NowMs() - lastTickMs) >= cfg.tickIntervalMs;
     };
 
+    static uint32_t dbgTickCount = 0;
+
     auto doTick = [&]() {
         uint64_t t0 = NowUs();
 
@@ -52,15 +55,38 @@ void DecodeTaskRun(
         svc.MutableStats().snapshot_us = static_cast<uint32_t>(NowUs() - t0);
 
         uint64_t t1 = NowUs();
-        svc.BackBuffer() = builder.Build(snap, NowMs());
+        VehicleState built = builder.Build(snap, NowMs());
         svc.MutableStats().builder_us = static_cast<uint32_t>(NowUs() - t1);
 
         uint64_t t2 = NowUs();
+        svc.BackBuffer() = built;
         svc.Swap();
         svc.MutableStats().swap_us  = static_cast<uint32_t>(NowUs() - t2);
         svc.MutableStats().frame_ms = NowMs();
         svc.MutableStats().decode_us = 0;
         lastTickMs = NowMs();
+
+        ++dbgTickCount;
+        // Log every ~60 ticks (~1 s) to diagnose the pipeline without flooding
+        if (dbgTickCount % 60 == 1) {
+            uint32_t now = NowMs();
+            fprintf(stderr,
+                "[DECODE tick#%u] now=%u"
+                " | speed=%.1f ts=%u age=%u speedValid=%d"
+                " | gear=%u ts=%u age=%u gearValid=%d"
+                " | ptBus=%d vhBus=%d\n",
+                dbgTickCount, now,
+                snap.pt.UI_gpsVehicleSpeed,
+                snap.pt.UI_gpsVehicleSpeed_ts,
+                snap.pt.UI_gpsVehicleSpeed_ts ? (now - snap.pt.UI_gpsVehicleSpeed_ts) : 9999u,
+                built.speedValid,
+                (unsigned)snap.pt.DI_gear,
+                snap.pt.DI_gear_ts,
+                snap.pt.DI_gear_ts ? (now - snap.pt.DI_gear_ts) : 9999u,
+                built.gearValid,
+                built.ptBusAlive, built.vhBusAlive);
+            fflush(stderr);
+        }
     };
 
     while (running.load(std::memory_order_relaxed)) {

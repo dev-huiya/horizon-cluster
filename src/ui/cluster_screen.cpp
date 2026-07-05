@@ -2,6 +2,8 @@
 #include "formatters.h"
 #include <cstdio>
 #include <cstring>
+// fprintf for per-frame debug output
+#include <cstdlib>
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -86,6 +88,16 @@ void ClusterScreen::Create(lv_obj_t* parent) {
     lv_obj_add_style(lightLabel_, &styleSmall, 0);
     lv_obj_set_pos(lightLabel_, 1230, 100);
     lv_label_set_text(lightLabel_, "");
+
+    // --- Debug overlay (bottom-left) ---
+    static lv_style_t styleDbg;
+    lv_style_init(&styleDbg);
+    lv_style_set_text_color(&styleDbg, lv_color_hex(0xFFFF00));
+    lv_style_set_text_font(&styleDbg, &lv_font_montserrat_20);
+    dbgLabel_ = lv_label_create(scr);
+    lv_obj_add_style(dbgLabel_, &styleDbg, 0);
+    lv_obj_set_pos(dbgLabel_, 4, 248);
+    lv_label_set_text(dbgLabel_, "DBG:init");
 }
 
 // ---------------------------------------------------------------------------
@@ -136,4 +148,30 @@ void ClusterScreen::Update(const VehicleState& s) {
     }
     lv_label_set_text(leftBlinkLabel_,  (s.leftBlink  && blinkPhase_) ? "<" : " ");
     lv_label_set_text(rightBlinkLabel_, (s.rightBlink && blinkPhase_) ? ">" : " ");
+
+    // --- Debug overlay ---
+    ++dbgUpdateCount_;
+    {
+        char dbgBuf[64];
+        snprintf(dbgBuf, sizeof(dbgBuf),
+            "DBG#%u spd%s=%.0f gear%s=%d",
+            dbgUpdateCount_,
+            s.speedValid ? "+" : "-", s.speed,
+            s.gearValid  ? "+" : "-", static_cast<int>(s.gear));
+        lv_label_set_text(dbgLabel_, dbgBuf);
+    }
+
+    // Console log every 60 updates (~1 s)
+    if (dbgUpdateCount_ % 60 == 1) {
+        fprintf(stderr,
+            "[CLUSTER update#%u] speedValid=%d speed=%.1f gearValid=%d gear=%d"
+            " apValid=%d ptBus=%d vhBus=%d tick=%u\n",
+            dbgUpdateCount_,
+            s.speedValid, s.speed,
+            s.gearValid,  static_cast<int>(s.gear),
+            s.apValid,
+            s.ptBusAlive, s.vhBusAlive,
+            now);
+        fflush(stderr);
+    }
 }

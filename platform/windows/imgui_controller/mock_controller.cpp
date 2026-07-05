@@ -132,10 +132,12 @@ void MockController::DrawScenarioSection() {
 
 void MockController::DrawDebugSection() {
     ImGui::TextUnformatted("Debug");
-    const auto& svc = VehicleStateService::Instance();
-    const auto& st  = svc.GetState();
-    const auto& pf  = svc.Stats();
+    const auto& svc  = VehicleStateService::Instance();
+    const auto& st   = svc.GetState();
+    const auto& snap = svc.LastSnapshot();
+    const auto& pf   = svc.Stats();
 
+    // Bus alive indicators
     ImGui::TextColored(
         st.ptBusAlive ? ImVec4(0,1,0,1) : ImVec4(1,0,0,1),
         "PT Bus: %s", st.ptBusAlive ? "ALIVE" : "DEAD");
@@ -144,6 +146,53 @@ void MockController::DrawDebugSection() {
         st.vhBusAlive ? ImVec4(0,1,0,1) : ImVec4(1,0,0,1),
         "  VH Bus: %s", st.vhBusAlive ? "ALIVE" : "DEAD");
 
-    ImGui::Text("decode:%uus  build:%uus  swap:%uus  lvgl:%uus",
+    ImGui::Separator();
+
+    // Built VehicleState validity flags
+    auto validColor = [](bool v) { return v ? ImVec4(0,1,0,1) : ImVec4(1,0.3f,0.3f,1); };
+    ImGui::Text("VehicleState (GetState):");
+    ImGui::TextColored(validColor(st.speedValid),
+        "  speed %s = %.1f",  st.speedValid ? "VALID" : "INVALID", st.speed);
+    ImGui::TextColored(validColor(st.gearValid),
+        "  gear  %s = %d",    st.gearValid  ? "VALID" : "INVALID", (int)st.gear);
+    ImGui::TextColored(validColor(st.apValid),
+        "  ap    %s = %d",    st.apValid    ? "VALID" : "INVALID", (int)st.apState);
+    ImGui::TextColored(validColor(st.speedLimitValid),
+        "  limit %s = %d",    st.speedLimitValid ? "VALID" : "INVALID", st.speedLimit);
+
+    ImGui::Separator();
+
+    // Raw snapshot timestamps (age in ms) — use ImGui clock for display
+    using Clock = std::chrono::steady_clock;
+    using ms_t  = std::chrono::milliseconds;
+    uint32_t now = static_cast<uint32_t>(
+        std::chrono::duration_cast<ms_t>(
+            Clock::now().time_since_epoch()).count());
+
+    auto ageColor = [](uint32_t ts, uint32_t n) -> ImVec4 {
+        if (ts == 0) return {1,0,0,1};
+        uint32_t age = n - ts;
+        return (age < 500) ? ImVec4(0,1,0,1) : ImVec4(1,0.5f,0,1);
+    };
+    auto ageMs = [](uint32_t ts, uint32_t n) -> uint32_t {
+        return ts ? (n - ts) : 9999u;
+    };
+
+    ImGui::Text("Snapshot timestamps:");
+    ImGui::TextColored(ageColor(snap.pt.UI_gpsVehicleSpeed_ts, now),
+        "  speed_ts age=%ums  raw=%.1f",
+        ageMs(snap.pt.UI_gpsVehicleSpeed_ts, now),
+        snap.pt.UI_gpsVehicleSpeed);
+    ImGui::TextColored(ageColor(snap.pt.DI_gear_ts, now),
+        "  gear_ts  age=%ums  raw=%u",
+        ageMs(snap.pt.DI_gear_ts, now),
+        (unsigned)snap.pt.DI_gear);
+    ImGui::TextColored(ageColor(snap.pt.DAS_autopilotState_ts, now),
+        "  ap_ts    age=%ums  raw=%u",
+        ageMs(snap.pt.DAS_autopilotState_ts, now),
+        (unsigned)snap.pt.DAS_autopilotState);
+
+    ImGui::Separator();
+    ImGui::Text("Perf: decode=%uus build=%uus swap=%uus lvgl=%uus",
                 pf.decode_us, pf.builder_us, pf.swap_us, pf.lvgl_us);
 }

@@ -41,4 +41,8 @@ private:
     bool blinkPhase_ = false;
     uint32_t lastBlinkMs_ = 0;
     static constexpr uint32_t kBlinkIntervalMs = 500;
+
+    // Debug overlay (bottom-left) — removed in production build
+    lv_obj_t* dbgLabel_ = nullptr;
+    uint32_t  dbgUpdateCount_ = 0;
 };
