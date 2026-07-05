@@ -1,45 +1,61 @@
 /**
- * lv_conf.h — LVGL 9.x configuration for Windows simulator.
- * Copy this file to third_party/lvgl/lv_conf.h (done by CMake automatically).
+ * lv_conf.h — LVGL 9.x configuration for Windows simulator (1424x280 landscape).
+ * Referenced via LV_BUILD_CONF_PATH in CMakeLists.txt.
  */
-
-#if 0  /* Set this to "1" to enable the content of the file */
-#error "This file must not be included directly. Copy it to third_party/lvgl/lv_conf.h"
-#endif
 
 #ifndef LV_CONF_H
 #define LV_CONF_H
 
 #include <stdint.h>
 
-/* Cluster display resolution: 1424x280 landscape strip */
-#define LV_HOR_RES_MAX  1424
-#define LV_VER_RES_MAX  280
+/*====================
+   COLOR SETTINGS
+ *====================*/
+#define LV_COLOR_DEPTH 32
 
-/* Color depth: 32-bit for SDL */
-#define LV_COLOR_DEPTH  32
+/*=========================
+   STDLIB WRAPPER SETTINGS
+ *=========================*/
+#define LV_USE_STDLIB_MALLOC    LV_STDLIB_BUILTIN
+#define LV_USE_STDLIB_STRING    LV_STDLIB_BUILTIN
+#define LV_USE_STDLIB_SPRINTF   LV_STDLIB_BUILTIN
 
-/* Enable Montserrat fonts used by cluster_screen.cpp */
-#define LV_FONT_MONTSERRAT_20  1
-#define LV_FONT_MONTSERRAT_28  1
-#define LV_FONT_MONTSERRAT_48  1
+#define LV_STDINT_INCLUDE       <stdint.h>
+#define LV_STDDEF_INCLUDE       <stddef.h>
+#define LV_STDBOOL_INCLUDE      <stdbool.h>
 
-/* Enable lv_tick_get() */
+#define LV_MEM_SIZE (512U * 1024U)
+
+/*====================
+   HAL SETTINGS
+ *====================*/
+#define LV_DEF_REFR_PERIOD  16      /* ~60Hz */
+#define LV_DPI_DEF          130
+
 #define LV_TICK_CUSTOM  1
 #if LV_TICK_CUSTOM
     #define LV_TICK_CUSTOM_INCLUDE  <SDL2/SDL.h>
     #define LV_TICK_CUSTOM_SYS_TIME_EXPR  (SDL_GetTicks())
 #endif
 
-/* Memory */
-#define LV_MEM_SIZE  (512U * 1024U)  /* 512 KB */
+/*====================
+   LOGGING
+ *====================*/
+#define LV_USE_LOG      1
+#define LV_LOG_LEVEL    LV_LOG_LEVEL_WARN
 
-/* Log */
-#define LV_USE_LOG  1
-#define LV_LOG_LEVEL  LV_LOG_LEVEL_WARN
+/*====================
+   WIDGETS
+ *====================*/
+#define LV_USE_LABEL    1
 
-/* Widgets needed */
-#define LV_USE_LABEL   1
-#define LV_USE_OBJ     1
+/*====================
+   FONT USAGE
+ *====================*/
+#define LV_FONT_MONTSERRAT_20  1
+#define LV_FONT_MONTSERRAT_28  1
+#define LV_FONT_MONTSERRAT_48  1
+
+#define LV_FONT_DEFAULT &lv_font_montserrat_28
 
 #endif /* LV_CONF_H */

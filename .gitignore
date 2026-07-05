@@ -1,5 +1,6 @@
 # Build
 build/
+build-win/
 cmake-build-*/
 *.exe
 *.elf
@@ -16,10 +17,10 @@ src/can/generated/
 platform/windows/generated/
 
 # DBC (may contain proprietary data — add explicitly if you want to track)
-tools/*.dbc
+# tools/*.dbc
 
 # Third party
-third_party/
+# third_party/
 
 # Misc
 .vs/
@@ -28,3 +29,4 @@ third_party/
 *.user
 __pycache__/
 *.pyc
+imgui.ini

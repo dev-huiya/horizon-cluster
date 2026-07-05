@@ -34,6 +34,7 @@ static void sdl_flush(lv_display_t* disp, const lv_area_t* area, uint8_t* px_map
 // ---------------------------------------------------------------------------
 void lv_port_sdl_init(SDL_Window* window, SDL_Renderer* renderer,
                       int width, int height) {
+    (void)window;
     g_renderer = renderer;
     g_width    = width;
     g_height   = height;

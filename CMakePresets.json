@@ -3,28 +3,30 @@
   "cmakeMinimumRequired": { "major": 3, "minor": 20, "patch": 0 },
   "configurePresets": [
     {
-      "name": "windows-sim",
-      "displayName": "Windows Simulator (MSVC / MinGW)",
-      "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/windows",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug"
-      }
+      "name": "build-win",
+      "displayName": "Windows Simulator (build-win)",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/build-win"
     },
     {
-      "name": "windows-sim-release",
-      "displayName": "Windows Simulator Release",
-      "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/windows-release",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release"
-      }
+      "name": "windows-sim",
+      "displayName": "Windows Simulator (legacy path)",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/build/windows"
     }
   ],
   "buildPresets": [
     {
+      "name": "build-win",
+      "configurePreset": "build-win",
+      "configuration": "Debug"
+    },
+    {
       "name": "windows-sim",
-      "configurePreset": "windows-sim"
+      "configurePreset": "windows-sim",
+      "configuration": "Debug"
     }
   ]
 }

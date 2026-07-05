@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Configure Windows simulator
+        run: cmake -B build-win
+
+      - name: Build Windows simulator
+        run: cmake --build build-win --config Debug
+
+      - name: Run unit tests
+        run: ctest --test-dir build-win -C Debug --output-on-failure
+
+  esp32:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: espressif/install-esp-idf-action@v1
+        with:
+          idf-version: v5.4
+          target: esp32p4
+
+      - name: Build ESP32-P4 firmware
+        run: |
+          idf.py set-target esp32p4
+          idf.py build
