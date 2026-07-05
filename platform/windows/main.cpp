@@ -89,14 +89,15 @@ int main(int /*argc*/, char** /*argv*/) {
     mockCtrl.AddScenario(MakeScenarioAPDemo());
     SignalMonitor signalMonitor;
 
-    // --- LVGL loop on main thread ---
-    // (SDL2 requires window events on the thread that created the window)
-    std::thread lvglThread([&] {
-        LvglTaskRun(clusterWin, clusterRen, running);
-    });
+    // --- LVGL init on main thread ---
+    // Both renderers (clusterRen, mockRen) were created on this thread.
+    // All SDL rendering calls must stay on this thread to satisfy SDL2's
+    // thread-safety requirement (D3D11 immediate context is not thread-safe).
+    LvglTaskInit(clusterWin, clusterRen, kClusterW, kClusterH);
 
-    // --- ImGui render loop on main thread ---
+    // --- Combined render loop on main thread (~60 Hz) ---
     while (running.load(std::memory_order_relaxed)) {
+        // Pump the single SDL event queue for both windows.
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
             ImGui_ImplSDL2_ProcessEvent(&e);
@@ -107,6 +108,7 @@ int main(int /*argc*/, char** /*argv*/) {
                 running.store(false, std::memory_order_relaxed);
         }
 
+        // ImGui (Mock Controller + Signal Monitor)
         ImGui_ImplSDLRenderer2_NewFrame();
         ImGui_ImplSDL2_NewFrame();
         ImGui::NewFrame();
@@ -118,11 +120,13 @@ int main(int /*argc*/, char** /*argv*/) {
         SDL_RenderClear(mockRen);
         ImGui_ImplSDLRenderer2_RenderDrawData(ImGui::GetDrawData(), mockRen);
         SDL_RenderPresent(mockRen);
+
+        // LVGL (Cluster display) — updates state and flushes via sdl_flush
+        LvglTaskTick(running);
     }
 
     // --- Cleanup ---
     running.store(false, std::memory_order_relaxed);
-    lvglThread.join();
     decodeThread.join();
     canSrcThread.join();
 
