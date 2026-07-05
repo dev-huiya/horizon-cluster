@@ -1,0 +1,30 @@
+# Build
+build/
+cmake-build-*/
+*.exe
+*.elf
+*.map
+
+# ESP-IDF
+sdkconfig
+sdkconfig.old
+.idf_target
+managed_components/
+
+# Codegen output (regenerated at build time)
+src/can/generated/
+platform/windows/generated/
+
+# DBC (may contain proprietary data — add explicitly if you want to track)
+tools/*.dbc
+
+# Third party
+third_party/
+
+# Misc
+.vs/
+.vscode/
+*.suo
+*.user
+__pycache__/
+*.pyc

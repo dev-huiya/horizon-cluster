@@ -1,0 +1,149 @@
+#include "mock_controller.h"
+#include "../scenarios/scenario_base.h"
+#include "../../../src/vehicle/vehicle_state_service.h"
+#include "imgui.h"
+#include <cstdio>
+
+static const char* kGearNames[]  = { "P", "R", "N", "D" };
+static const Gear  kGears[]      = { Gear::Park, Gear::Reverse, Gear::Neutral, Gear::Drive };
+
+static const char* kApNames[] = {
+    "Disabled", "Unavailable", "Available",
+    "ActiveNominal", "ActiveRestricted", "ActiveNavigate",
+    "Aborting", "Aborted", "Fault"
+};
+static const ApState kApStates[] = {
+    ApState::Disabled, ApState::Unavailable, ApState::Available,
+    ApState::ActiveNominal, ApState::ActiveRestricted, ApState::ActiveNavigate,
+    ApState::Aborting, ApState::Aborted, ApState::Fault
+};
+
+static const char* kLightNames[] = { "Auto", "On", "Position", "Off" };
+static const LightSwitchMode kLights[] = {
+    LightSwitchMode::Auto, LightSwitchMode::On,
+    LightSwitchMode::Parking, LightSwitchMode::Off
+};
+
+static const int kSpeedPresets[]     = { 0, 30, 50, 80, 100, 110 };
+static const char* kSpeedPresetLabels[] = { "OFF", "30", "50", "80", "100", "110" };
+
+MockController::MockController(VirtualVehicle& vv) : vv_(vv) {}
+
+void MockController::AddScenario(std::unique_ptr<ScenarioBase> s) {
+    scenarios_.push_back(std::move(s));
+}
+
+// ---------------------------------------------------------------------------
+
+void MockController::Draw() {
+    ImGui::SetNextWindowPos(ImVec2(0, 0), ImGuiCond_Once);
+    ImGui::SetNextWindowSize(ImVec2(480, 780), ImGuiCond_Once);
+    ImGui::Begin("Mock Controller");
+
+    DrawVehicleSection();
+    ImGui::Separator();
+    DrawAutopilotSection();
+    ImGui::Separator();
+    DrawLightingSection();
+    ImGui::Separator();
+    DrawBlinkerSection();
+    ImGui::Separator();
+    DrawScenarioSection();
+    ImGui::Separator();
+    DrawDebugSection();
+
+    ImGui::End();
+}
+
+void MockController::DrawVehicleSection() {
+    ImGui::TextUnformatted("Vehicle");
+    if (ImGui::SliderFloat("Speed (km/h)", &speedValue_, 0.0f, 250.0f)) {
+        vv_.SetSpeed(speedValue_);
+    }
+
+    ImGui::TextUnformatted("Gear:");
+    ImGui::SameLine();
+    for (int i = 0; i < 4; ++i) {
+        if (i > 0) ImGui::SameLine();
+        bool sel = (gearIndex_ == i);
+        if (sel) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.2f, 0.6f, 0.9f, 1.0f));
+        if (ImGui::Button(kGearNames[i])) {
+            gearIndex_ = i;
+            vv_.SetGear(kGears[i]);
+        }
+        if (sel) ImGui::PopStyleColor();
+    }
+
+    ImGui::TextUnformatted("Speed Limit:");
+    ImGui::SameLine();
+    for (int i = 0; i < 6; ++i) {
+        if (i > 0) ImGui::SameLine();
+        if (ImGui::Button(kSpeedPresetLabels[i])) {
+            speedLimit_ = kSpeedPresets[i];
+            vv_.SetSpeedLimit(kSpeedPresets[i]);
+        }
+    }
+}
+
+void MockController::DrawAutopilotSection() {
+    ImGui::TextUnformatted("Autopilot");
+    if (ImGui::Combo("AP State", &apStateIndex_, kApNames, 9)) {
+        vv_.SetApState(kApStates[apStateIndex_]);
+    }
+}
+
+void MockController::DrawLightingSection() {
+    ImGui::TextUnformatted("Lighting");
+    if (ImGui::Combo("Light Switch", &lightIndex_, kLightNames, 4)) {
+        vv_.SetLightSwitch(kLights[lightIndex_]);
+    }
+    if (ImGui::Checkbox("Low Beam", &lowBeam_))   vv_.SetLowBeam(lowBeam_);
+    ImGui::SameLine();
+    if (ImGui::Checkbox("High Beam", &highBeam_)) vv_.SetHighBeam(highBeam_);
+}
+
+void MockController::DrawBlinkerSection() {
+    ImGui::TextUnformatted("Blinkers");
+    if (ImGui::Checkbox("Left", &leftBlink_))   vv_.SetLeftBlink(leftBlink_);
+    ImGui::SameLine();
+    if (ImGui::Checkbox("Right", &rightBlink_)) vv_.SetRightBlink(rightBlink_);
+}
+
+void MockController::DrawScenarioSection() {
+    ImGui::TextUnformatted("Scenario");
+    if (scenarios_.empty()) {
+        ImGui::TextDisabled("No scenarios registered.");
+        return;
+    }
+    std::vector<const char*> names;
+    for (auto& s : scenarios_) names.push_back(s->Name());
+    ImGui::Combo("##scenario", &scenarioIdx_, names.data(), (int)names.size());
+    ImGui::SameLine();
+    if (!scenarioRunning_) {
+        if (ImGui::Button("Start")) scenarioRunning_ = true;
+    } else {
+        if (ImGui::Button("Stop"))  scenarioRunning_ = false;
+    }
+    if (scenarioRunning_ && scenarioIdx_ < (int)scenarios_.size()) {
+        // Tick at ~30Hz (ImGui frame rate)
+        scenarios_[scenarioIdx_]->OnTick(vv_, 1.0f / 30.0f);
+    }
+}
+
+void MockController::DrawDebugSection() {
+    ImGui::TextUnformatted("Debug");
+    const auto& svc = VehicleStateService::Instance();
+    const auto& st  = svc.GetState();
+    const auto& pf  = svc.Stats();
+
+    ImGui::TextColored(
+        st.ptBusAlive ? ImVec4(0,1,0,1) : ImVec4(1,0,0,1),
+        "PT Bus: %s", st.ptBusAlive ? "ALIVE" : "DEAD");
+    ImGui::SameLine();
+    ImGui::TextColored(
+        st.vhBusAlive ? ImVec4(0,1,0,1) : ImVec4(1,0,0,1),
+        "  VH Bus: %s", st.vhBusAlive ? "ALIVE" : "DEAD");
+
+    ImGui::Text("decode:%uus  build:%uus  swap:%uus  lvgl:%uus",
+                pf.decode_us, pf.builder_us, pf.swap_us, pf.lvgl_us);
+}
