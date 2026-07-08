@@ -10,6 +10,12 @@ set(TESLA_CLUSTER_CORE_SRCS
     ${CMAKE_SOURCE_DIR}/src/ui/cluster_screen.cpp
 )
 
+# Generated UI assets (Pretendard fonts + telltale icons), produced by
+# tools/gen_assets.py and committed to src/ui/generated/. These are C files.
+file(GLOB TESLA_UI_GENERATED_SRCS CONFIGURE_DEPENDS
+    ${CMAKE_SOURCE_DIR}/src/ui/generated/*.c)
+list(APPEND TESLA_CLUSTER_CORE_SRCS ${TESLA_UI_GENERATED_SRCS})
+
 set(TESLA_CLUSTER_CORE_INCLUDES
     ${CMAKE_SOURCE_DIR}/src
     ${CMAKE_SOURCE_DIR}/src/can/generated

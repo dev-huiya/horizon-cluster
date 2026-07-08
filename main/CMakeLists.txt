@@ -21,6 +21,11 @@ set(CLUSTER_CORE_SRCS
     "${CMAKE_SOURCE_DIR}/src/ui/cluster_screen.cpp"
 )
 
+# Generated UI assets (Pretendard fonts + telltale icons), committed under
+# src/ui/generated/. Produced by tools/gen_assets.py. These are C files.
+file(GLOB UI_GENERATED_SRCS "${CMAKE_SOURCE_DIR}/src/ui/generated/*.c")
+list(APPEND CLUSTER_CORE_SRCS ${UI_GENERATED_SRCS})
+
 set(ESP32_PLATFORM_SRCS
     "${CMAKE_SOURCE_DIR}/platform/esp32/app_main.cpp"
     "${CMAKE_SOURCE_DIR}/platform/esp32/decode_task_launcher.cpp"

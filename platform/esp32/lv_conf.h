@@ -40,4 +40,7 @@
 
 #define LV_FONT_DEFAULT &lv_font_montserrat_28
 
+/* Flex layout — used by the telltale icon strip */
+#define LV_USE_FLEX 1
+
 #endif /* LV_CONF_H */
