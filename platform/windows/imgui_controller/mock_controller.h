@@ -39,11 +39,25 @@ private:
     int     lightIndex_   = 3;   // 0=Auto,1=On,2=Pos,3=Off
     bool    lowBeam_      = false;
     bool    highBeam_     = false;
+    bool    autoHighBeam_ = false;
     bool    leftBlink_    = false;
     bool    rightBlink_   = false;
     int     speedLimit_   = 0;
     int     scenarioIdx_  = 0;
     bool    scenarioRunning_ = false;
+
+    // Battery / range / AP extras
+    int     batterySoc_  = 80;
+    int     rangeKm_     = 350;
+    float   apSetSpeed_  = 100.0f;
+    int     apHandsOn_   = 0;
+
+    // Telltale / warning toggles
+    bool    tBrake_ = false, tAbs_ = false, tEscA_ = false, tEscF_ = false;
+    bool    tParkOn_ = false, tParkF_ = false, tTc_ = false;
+    int     tpmsLevel_ = 0;   // 0=none,1=soft,2=hard,3=fault
+    bool    tBelt_ = false, tDoor_ = false, tFcw_ = false, tLdw_ = false;
+    bool    tRegen_ = false, tPower_ = false, tHold_ = false;
 
     std::vector<std::unique_ptr<ScenarioBase>> scenarios_;
 
@@ -51,6 +65,8 @@ private:
     void DrawAutopilotSection();
     void DrawLightingSection();
     void DrawBlinkerSection();
+    void DrawBatterySection();
+    void DrawTelltaleSection();
     void DrawScenarioSection();
     void DrawDebugSection();
 };

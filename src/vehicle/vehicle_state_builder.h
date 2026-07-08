@@ -22,8 +22,12 @@ private:
     static bool IsFresh(uint32_t ts, uint32_t now_ms, uint32_t timeout_ms);
 
     // DBC raw → enum conversions
-    static Gear          MapGear(uint8_t raw);
-    static ApState       MapApState(uint8_t raw);
-    static LightSwitchMode MapLightSwitch(uint8_t raw);
-    static SpeedUnit     MapSpeedUnit(uint8_t raw);
+    static Gear              MapGear(uint8_t raw);
+    static ApState           MapApState(uint8_t raw);
+    static LightSwitchMode   MapLightSwitch(uint8_t raw);
+    static SpeedUnit         MapSpeedUnit(uint8_t raw);
+    static BlindSpotWarn     MapBlindSpot(uint8_t raw);
+    static SideCollisionWarn MapSideCollision(uint8_t raw);
+    static LaneDepartureWarn MapLaneDeparture(uint8_t raw);
+    static HandsOnWarn       MapHandsOn(uint8_t raw);
 };

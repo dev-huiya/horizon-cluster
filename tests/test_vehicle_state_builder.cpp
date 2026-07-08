@@ -13,10 +13,10 @@ int main()
 
     snap.pt.UI_gpsVehicleSpeed       = 65.0f;
     snap.pt.UI_gpsVehicleSpeed_ts    = now_ms;
-    snap.pt.UI_speedUnits            = 0;
-    snap.pt.UI_speedUnits_ts         = now_ms;
-    snap.pt.DI_gear                  = 4;
-    snap.pt.DI_gear_ts               = now_ms;
+    snap.pt.UI_mapSpeedLimitUnits    = 1;   // 0=MPH, 1=KPH
+    snap.pt.UI_mapSpeedLimitUnits_ts = now_ms;
+    snap.vh.DI_gear                  = 4;   // 0x118 is on the vehicle bus
+    snap.vh.DI_gear_ts               = now_ms;
     snap.pt.DAS_autopilotState       = 3;
     snap.pt.DAS_autopilotState_ts    = now_ms;
 

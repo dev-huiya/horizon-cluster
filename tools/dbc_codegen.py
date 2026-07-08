@@ -25,28 +25,103 @@ from pathlib import Path
 from datetime import datetime
 
 # ---------------------------------------------------------------------------
-# V1 signal manifest  (DBC name, bus, CAN ID, start bit, length, scale, offset, type)
-# Update once real DBC is confirmed with multimeter / cantools parse.
+# V1 signal manifest  (DBC name, CAN ID, start bit, length, scale, offset, type, note)
+#
+# Bit positions/scales verified against tools/Model3CAN.dbc (see docs/can-id-map.md
+# and docs/can-telltales.md). Bus split is the physical CAN the cluster taps:
+#   PT = Chassis-side frames (speed, DAS/autopilot, ESP brake status)
+#   VH = Vehicle-side frames (drive status, lighting, body, alert matrix)
+# Intel byte order (@1+), little-endian bit numbering.
 # ---------------------------------------------------------------------------
 V1_SIGNALS = {
     "PT": [
-        # (field_name,            can_id,   start, len, scale,  offset, c_type,         unit_note)
-        ("UI_gpsVehicleSpeed",    0x3D9,    0,     12,  0.1,    0.0,   "float",         "km/h or mph from DBC"),
-        ("UI_speedUnits",         0x3D9,    12,    2,   1.0,    0.0,   "uint8_t",       "0=kph,1=mph"),
-        ("UI_conditionalSpeedLimit", 0x3D9, 14,    7,   1.0,    0.0,   "uint8_t",       "km/h"),
-        ("UI_conditionalLimitActive", 0x3D9, 21,   1,   1.0,    0.0,   "uint8_t",       "bool"),
-        ("DI_gear",               0x118,    20,    3,   1.0,    0.0,   "uint8_t",       "0=INVALID,1=P,2=R,3=N,4=D,7=SNA"),
-        ("DAS_autopilotState",    0x399,    0,     4,   1.0,    0.0,   "uint8_t",       "see ApState enum"),
-        ("DAS_autopilotHandsOnState", 0x399, 4,    4,   1.0,    0.0,   "uint8_t",       "hands-on detection"),
-        ("DAS_fusedSpeedLimit",   0x399,    8,     8,   1.0,    0.0,   "uint8_t",       "km/h"),
-        ("DAS_accSmartSpeedActive", 0x24A,  0,     1,   1.0,    0.0,   "uint8_t",       "smart speed"),
+        # (field_name,                 can_id,  start, len, scale,        offset, c_type,    unit_note)
+        # --- 0x3D9 UI_gpsVehicleSpeed (985) ---
+        ("UI_gpsVehicleSpeed",         0x3D9,   24,  16,  0.00390625,     0.0,  "float",   "kph (always metric in DBC)"),
+        ("UI_mapSpeedLimitUnits",      0x3D9,   46,   1,  1.0,            0.0,  "uint8_t", "0=MPH,1=KPH"),
+        # --- 0x399 DAS_status (921) ---
+        ("DAS_autopilotState",         0x399,    0,   4,  1.0,            0.0,  "uint8_t", "see ApState enum"),
+        ("DAS_blindSpotRearLeft",      0x399,    4,   2,  1.0,            0.0,  "uint8_t", "0=none,1=L1,2=L2,3=SNA"),
+        ("DAS_blindSpotRearRight",     0x399,    6,   2,  1.0,            0.0,  "uint8_t", "0=none,1=L1,2=L2,3=SNA"),
+        ("DAS_fusedSpeedLimit",        0x399,    8,   5,  5.0,            0.0,  "float",   "kph/mph, step 5"),
+        ("DAS_forwardCollisionWarning",0x399,   22,   2,  1.0,            0.0,  "uint8_t", "0=none,1=FCW,3=SNA"),
+        ("DAS_sideCollisionAvoid",     0x399,   32,   2,  1.0,            0.0,  "uint8_t", "0=none,1=L,2=R"),
+        ("DAS_sideCollisionWarning",   0x399,   34,   2,  1.0,            0.0,  "uint8_t", "0=none,1=L,2=R,3=L+R"),
+        ("DAS_laneDepartureWarning",   0x399,   37,   3,  1.0,            0.0,  "uint8_t", "0=none,1=L,2=R,3=Lsev,4=Rsev"),
+        ("DAS_autopilotHandsOnState",  0x399,   42,   4,  1.0,            0.0,  "uint8_t", "hands-on nag escalation"),
+        # --- 0x2B9 DAS_control (697) ---
+        ("DAS_setSpeed",               0x2B9,    0,  12,  0.1,            0.0,  "float",   "kph, 409.5=SNA"),
+        ("DAS_aebEvent",               0x2B9,   16,   2,  1.0,            0.0,  "uint8_t", "0=off,1=active,2=fault"),
+        # --- 0x389 DAS_status2 (905) ---
+        ("DAS_accSpeedLimit",          0x389,    0,  10,  0.2,            0.0,  "float",   "mph, 0=none,204.6=SNA"),
+        ("DAS_pmmObstacleSeverity",    0x389,   10,   3,  1.0,            0.0,  "uint8_t", "0=none..5=crashFront,7=SNA"),
+        ("DAS_longCollisionWarning",   0x389,   48,   4,  1.0,            0.0,  "uint8_t", "0=none, class, 15=SNA"),
+        # --- 0x3F8 UI_driverAssistControl (1016) ---
+        ("UI_adaptiveSetSpeedEnable",  0x3F8,   39,   1,  1.0,            0.0,  "uint8_t", "adaptive set-speed on"),
+        # --- 0x145 ESP_status (325) ---
+        ("ESP_ebdFaultLamp",           0x145,   16,   1,  1.0,            0.0,  "uint8_t", "red brake (EBD)"),
+        ("ESP_absFaultLamp",           0x145,   17,   1,  1.0,            0.0,  "uint8_t", "amber ABS"),
+        ("ESP_espFaultLamp",           0x145,   18,   1,  1.0,            0.0,  "uint8_t", "amber ESC solid=fault"),
+        ("ESP_espLampFlash",           0x145,   20,   1,  1.0,            0.0,  "uint8_t", "ESC flashing=active"),
+        ("ESP_brakeLamp",              0x145,   21,   1,  1.0,            0.0,  "uint8_t", "brake lamp on"),
     ],
     "VH": [
-        ("VCFRONT_turnSignalLeftStatus",  0x3F5, 0,  2,  1.0, 0.0, "uint8_t", "0=OFF,1=ON,2=FAULT,3=SNA"),
-        ("VCFRONT_turnSignalRightStatus", 0x3F5, 2,  2,  1.0, 0.0, "uint8_t", "0=OFF,1=ON,2=FAULT,3=SNA"),
-        ("UI_lightSwitch",               0x3E9, 0,  3,  1.0, 0.0, "uint8_t", "0=AUTO,1=ON,2=PARKING,3=OFF"),
-        ("VCFRONT_lowBeamLeftStatus",    0x3F5, 4,  2,  1.0, 0.0, "uint8_t", "0=OFF,1=ON"),
-        ("VCFRONT_highBeamLeftStatus",   0x3F5, 6,  2,  1.0, 0.0, "uint8_t", "0=OFF,1=ON"),
+        # --- 0x118 DriveSystemStatus (280) ---
+        ("DI_gear",                    0x118,   21,   3,  1.0,            0.0,  "uint8_t", "0=INVALID,1=P,2=R,3=N,4=D,7=SNA"),
+        ("DI_systemState",             0x118,   16,   3,  1.0,            0.0,  "uint8_t", "0=unavail..5=enable"),
+        ("DI_regenLight",              0x118,   26,   1,  1.0,            0.0,  "uint8_t", "regen limited telltale"),
+        ("DI_tractionControlMode",     0x118,   40,   3,  1.0,            0.0,  "uint8_t", "0=std,1=slipStart,6=offroad"),
+        ("DI_epbRequest",              0x118,   44,   2,  1.0,            0.0,  "uint8_t", "0=none,1=PARK,2=UNPARK"),
+        # --- 0x123 UI_alertMatrix1 (291) ---
+        ("UI_a001_DriverDoorOpen",     0x123,    0,   1,  1.0,            0.0,  "uint8_t", "driver door open"),
+        ("UI_a002_DoorOpen",           0x123,    1,   1,  1.0,            0.0,  "uint8_t", "other door open"),
+        ("UI_a003_TrunkOpen",          0x123,    2,   1,  1.0,            0.0,  "uint8_t", "trunk open"),
+        ("UI_a004_FrunkOpen",          0x123,    3,   1,  1.0,            0.0,  "uint8_t", "frunk open"),
+        ("UI_a013_TPMSHardWarning",    0x123,   12,   1,  1.0,            0.0,  "uint8_t", "tire pressure hard"),
+        ("UI_a014_TPMSSoftWarning",    0x123,   13,   1,  1.0,            0.0,  "uint8_t", "tire pressure soft"),
+        ("UI_a015_TPMSOverPressureWarning", 0x123, 14, 1, 1.0,           0.0,  "uint8_t", "tire over-pressure"),
+        ("UI_a016_TPMSTemperatureWarning",  0x123, 15, 1, 1.0,           0.0,  "uint8_t", "tire temperature"),
+        ("UI_a017_TPMSSystemFault",    0x123,   16,   1,  1.0,            0.0,  "uint8_t", "TPMS fault (blink)"),
+        ("UI_a018_SlipStartOn",        0x123,   17,   1,  1.0,            0.0,  "uint8_t", "traction/slip start on"),
+        ("UI_a019_ParkBrakeFault",     0x123,   18,   1,  1.0,            0.0,  "uint8_t", "park brake electrical fault"),
+        ("UI_a021_RearSeatbeltUnbuckled", 0x123, 20,  1,  1.0,           0.0,  "uint8_t", "rear seatbelt unbuckled"),
+        ("UI_a031_BrakeFluidLow",      0x123,   30,   1,  1.0,            0.0,  "uint8_t", "brake fluid low (red)"),
+        # --- 0x3F5 VCFRONT_lighting (1013) ---
+        ("VCFRONT_turnSignalLeftStatus",  0x3F5, 50,  2,  1.0,           0.0,  "uint8_t", "0=OFF,1=ON,2=FAULT,3=SNA"),
+        ("VCFRONT_turnSignalRightStatus", 0x3F5, 52,  2,  1.0,           0.0,  "uint8_t", "0=OFF,1=ON,2=FAULT,3=SNA"),
+        ("VCFRONT_lowBeamLeftStatus",  0x3F5,   28,   2,  1.0,            0.0,  "uint8_t", "0=OFF,1=ON,2=FAULT,3=SNA"),
+        ("VCFRONT_highBeamLeftStatus", 0x3F5,   32,   2,  1.0,            0.0,  "uint8_t", "0=OFF,1=ON,2=FAULT,3=SNA"),
+        # --- 0x3B3 UI_vehicleControl2 (947) ---
+        ("UI_lightSwitch",             0x3B3,    9,   3,  1.0,            0.0,  "uint8_t", "0=AUTO,1=ON,2=PARKING,3=OFF,4=SNA"),
+        # --- 0x3A1 VCFRONT_vehicleStatus (929) ---
+        ("VCFRONT_driverUnbuckled",    0x3A1,   32,   2,  1.0,            0.0,  "uint8_t", "1=occupied+unbuckled"),
+        ("VCFRONT_passengerUnbuckled", 0x3A1,   34,   2,  1.0,            0.0,  "uint8_t", "1=occupied+unbuckled"),
+        # --- 0x273 UI_vehicleControl (627) ---
+        ("UI_autoHighBeamEnabled",     0x273,   41,   1,  1.0,            0.0,  "uint8_t", "auto high beam setting"),
+        # --- 0x293 UI_chassisControl (659) ---
+        ("UI_parkBrakeRequest",        0x293,    5,   2,  1.0,            0.0,  "uint8_t", "0=idle,1=pressed"),
+        ("UI_trailerMode",             0x293,   12,   1,  1.0,            0.0,  "uint8_t", "trailer mode on"),
+        ("UI_distanceUnits",           0x293,   13,   1,  1.0,            0.0,  "uint8_t", "0=km,1=miles"),
+        # --- 0x2B6 DI_chassisControlStatus (694) ---
+        ("DI_vehicleHoldTelltaleOn",   0x2B6,   10,   1,  1.0,            0.0,  "uint8_t", "vehicle hold active"),
+        # --- 0x267 DI_vehicleEstimates (615) ---
+        ("DI_trailerDetected",         0x267,   12,   1,  1.0,            0.0,  "uint8_t", "trailer detected"),
+        # --- 0x1D6 DI_limits (470) ---
+        ("DI_limitRegenPower",         0x1D6,    7,   1,  1.0,            0.0,  "uint8_t", "regen power limited"),
+        ("DI_limitRegenTorque",        0x1D6,   11,   1,  1.0,            0.0,  "uint8_t", "regen torque limited"),
+        # --- 0x252 BMS_powerAvailable (594) ---
+        ("BMS_powerLimitsState",       0x252,   48,   1,  1.0,            0.0,  "uint8_t", "power limited"),
+        # --- 0x334 UI_powertrainControl (820) ---
+        ("UI_systemPowerLimit",        0x334,    0,   5,  20.0,          20.0,  "float",   "kW"),
+        # --- 0x3E9 DAS_bodyControls (1001) ---
+        ("DAS_highLowBeamDecision",    0x3E9,   11,   2,  1.0,            0.0,  "uint8_t", "0=undec,1=off,2=on,3=SNA"),
+        ("DAS_hazardLightRequest",     0x3E9,    2,   2,  1.0,            0.0,  "uint8_t", "0=off,1=on"),
+        # --- 0x33A UI_rangeSOC (826) ---
+        ("UI_SOC",                     0x33A,   48,   7,  1.0,            0.0,  "uint8_t", "battery %"),
+        ("UI_Range",                   0x33A,    0,  10,  1.0,            0.0,  "uint16_t","range (mi) — builder→km"),
+        ("UI_idealRange",              0x33A,   16,  10,  1.0,            0.0,  "uint16_t","ideal range (mi)"),
+        # --- 0x3F3 UI_odometer (1011) ---
+        ("UI_odometer",                0x3F3,    0,  24,  0.1,            0.0,  "float",   "odometer (km)"),
     ],
 }
 

@@ -42,8 +42,8 @@ void SignalMonitor::Draw() {
         ImGui::TableHeadersRow();
 
         ImGui::TableNextRow(); row("UI_gpsVehicleSpeed",    snap.pt.UI_gpsVehicleSpeed,    snap.pt.UI_gpsVehicleSpeed_ts);
-        ImGui::TableNextRow(); row("UI_speedUnits",         snap.pt.UI_speedUnits,          snap.pt.UI_speedUnits_ts);
-        ImGui::TableNextRow(); row("DI_gear",               snap.pt.DI_gear,                snap.pt.DI_gear_ts);
+        ImGui::TableNextRow(); row("UI_mapSpeedLimitUnits", snap.pt.UI_mapSpeedLimitUnits,  snap.pt.UI_mapSpeedLimitUnits_ts);
+        ImGui::TableNextRow(); row("DI_gear",               snap.vh.DI_gear,                snap.vh.DI_gear_ts);
         ImGui::TableNextRow(); row("DAS_autopilotState",    snap.pt.DAS_autopilotState,     snap.pt.DAS_autopilotState_ts);
         ImGui::TableNextRow(); row("DAS_fusedSpeedLimit",   snap.pt.DAS_fusedSpeedLimit,    snap.pt.DAS_fusedSpeedLimit_ts);
         ImGui::TableNextRow(); row("VCFRONT_turnSignalLeft",snap.vh.VCFRONT_turnSignalLeftStatus,  snap.vh.VCFRONT_turnSignalLeftStatus_ts);

@@ -37,7 +37,7 @@ void MockController::AddScenario(std::unique_ptr<ScenarioBase> s) {
 
 void MockController::Draw() {
     ImGui::SetNextWindowPos(ImVec2(0, 0), ImGuiCond_Once);
-    ImGui::SetNextWindowSize(ImVec2(480, 780), ImGuiCond_Once);
+    ImGui::SetNextWindowSize(ImVec2(480, 980), ImGuiCond_Once);
     ImGui::Begin("Mock Controller");
 
     DrawVehicleSection();
@@ -47,6 +47,10 @@ void MockController::Draw() {
     DrawLightingSection();
     ImGui::Separator();
     DrawBlinkerSection();
+    ImGui::Separator();
+    DrawBatterySection();
+    ImGui::Separator();
+    DrawTelltaleSection();
     ImGui::Separator();
     DrawScenarioSection();
     ImGui::Separator();
@@ -90,6 +94,14 @@ void MockController::DrawAutopilotSection() {
     if (ImGui::Combo("AP State", &apStateIndex_, kApNames, 9)) {
         vv_.SetApState(kApStates[apStateIndex_]);
     }
+    if (ImGui::SliderFloat("AP set speed", &apSetSpeed_, 0.0f, 200.0f, "%.0f")) {
+        vv_.SetApSetSpeed(apSetSpeed_);
+    }
+    const char* kHands[] = {"none", "detected", "not-det", "visual",
+                            "chime1", "chime2", "slowing", "struck-out"};
+    if (ImGui::Combo("Hands-on", &apHandsOn_, kHands, 8)) {
+        vv_.SetApHandsOn(apHandsOn_);
+    }
 }
 
 void MockController::DrawLightingSection() {
@@ -100,6 +112,45 @@ void MockController::DrawLightingSection() {
     if (ImGui::Checkbox("Low Beam", &lowBeam_))   vv_.SetLowBeam(lowBeam_);
     ImGui::SameLine();
     if (ImGui::Checkbox("High Beam", &highBeam_)) vv_.SetHighBeam(highBeam_);
+    ImGui::SameLine();
+    if (ImGui::Checkbox("Auto High", &autoHighBeam_)) vv_.SetAutoHighBeam(autoHighBeam_);
+}
+
+void MockController::DrawBatterySection() {
+    ImGui::TextUnformatted("Battery / Range");
+    if (ImGui::SliderInt("SOC %", &batterySoc_, 0, 100)) vv_.SetBatterySoc(batterySoc_);
+    if (ImGui::SliderInt("Range km", &rangeKm_, 0, 600)) vv_.SetRangeKm(rangeKm_);
+}
+
+void MockController::DrawTelltaleSection() {
+    ImGui::TextUnformatted("Telltales / Warnings");
+    if (ImGui::Checkbox("Brake (red)", &tBrake_))  vv_.SetBrakeFault(tBrake_);
+    ImGui::SameLine();
+    if (ImGui::Checkbox("ABS", &tAbs_))            vv_.SetAbsFault(tAbs_);
+    if (ImGui::Checkbox("ESC active", &tEscA_))    vv_.SetEscActive(tEscA_);
+    ImGui::SameLine();
+    if (ImGui::Checkbox("ESC fault", &tEscF_))     vv_.SetEscFault(tEscF_);
+    if (ImGui::Checkbox("Park brake on", &tParkOn_)) vv_.SetParkBrakeOn(tParkOn_);
+    ImGui::SameLine();
+    if (ImGui::Checkbox("Park fault", &tParkF_))   vv_.SetParkBrakeFault(tParkF_);
+    if (ImGui::Checkbox("Traction OFF", &tTc_))    vv_.SetTractionOff(tTc_);
+
+    const char* kTpms[] = {"none", "soft", "hard", "fault"};
+    if (ImGui::Combo("TPMS", &tpmsLevel_, kTpms, 4)) vv_.SetTpms(tpmsLevel_);
+
+    ImGui::TextUnformatted("Safety:");
+    if (ImGui::Checkbox("Seatbelt", &tBelt_)) vv_.SetSeatbelt(tBelt_);
+    ImGui::SameLine();
+    if (ImGui::Checkbox("Door", &tDoor_))     vv_.SetDoorOpen(tDoor_);
+    if (ImGui::Checkbox("FCW", &tFcw_))       vv_.SetFcw(tFcw_);
+    ImGui::SameLine();
+    if (ImGui::Checkbox("LDW", &tLdw_))       vv_.SetLdw(tLdw_);
+
+    ImGui::TextUnformatted("Powertrain:");
+    if (ImGui::Checkbox("Regen limited", &tRegen_)) vv_.SetRegenLimited(tRegen_);
+    ImGui::SameLine();
+    if (ImGui::Checkbox("Power limited", &tPower_)) vv_.SetPowerLimited(tPower_);
+    if (ImGui::Checkbox("Vehicle hold", &tHold_))   vv_.SetVehicleHold(tHold_);
 }
 
 void MockController::DrawBlinkerSection() {
@@ -183,10 +234,10 @@ void MockController::DrawDebugSection() {
         "  speed_ts age=%ums  raw=%.1f",
         ageMs(snap.pt.UI_gpsVehicleSpeed_ts, now),
         snap.pt.UI_gpsVehicleSpeed);
-    ImGui::TextColored(ageColor(snap.pt.DI_gear_ts, now),
+    ImGui::TextColored(ageColor(snap.vh.DI_gear_ts, now),
         "  gear_ts  age=%ums  raw=%u",
-        ageMs(snap.pt.DI_gear_ts, now),
-        (unsigned)snap.pt.DI_gear);
+        ageMs(snap.vh.DI_gear_ts, now),
+        (unsigned)snap.vh.DI_gear);
     ImGui::TextColored(ageColor(snap.pt.DAS_autopilotState_ts, now),
         "  ap_ts    age=%ums  raw=%u",
         ageMs(snap.pt.DAS_autopilotState_ts, now),

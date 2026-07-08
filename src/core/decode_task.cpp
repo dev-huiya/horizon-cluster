@@ -80,9 +80,9 @@ void DecodeTaskRun(
                 snap.pt.UI_gpsVehicleSpeed_ts,
                 snap.pt.UI_gpsVehicleSpeed_ts ? (now - snap.pt.UI_gpsVehicleSpeed_ts) : 9999u,
                 built.speedValid,
-                (unsigned)snap.pt.DI_gear,
-                snap.pt.DI_gear_ts,
-                snap.pt.DI_gear_ts ? (now - snap.pt.DI_gear_ts) : 9999u,
+                (unsigned)snap.vh.DI_gear,
+                snap.vh.DI_gear_ts,
+                snap.vh.DI_gear_ts ? (now - snap.vh.DI_gear_ts) : 9999u,
                 built.gearValid,
                 built.ptBusAlive, built.vhBusAlive);
             fflush(stderr);

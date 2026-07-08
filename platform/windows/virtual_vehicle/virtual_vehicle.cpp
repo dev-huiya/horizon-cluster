@@ -5,7 +5,7 @@ VirtualVehicle::VirtualVehicle(CanQueue<PtFrame, 128>& ptQ,
     : ptQ_(ptQ), vhQ_(vhQ)
 {
     // Sensible defaults
-    ptCache_.DI_gear             = 1;   // Park
+    vhCache_.DI_gear             = 1;   // Park (0x118 is on the vehicle bus)
     ptCache_.DAS_autopilotState  = 1;   // Unavailable
     vhCache_.UI_lightSwitch      = 0;   // Auto
 }
@@ -21,17 +21,18 @@ void VirtualVehicle::SetSpeed(float kmh) {
 
 void VirtualVehicle::SetSpeedUnit(SpeedUnit unit) {
     std::lock_guard<std::mutex> lk(mutex_);
-    ptCache_.UI_speedUnits = (unit == SpeedUnit::Mph) ? 1u : 0u;
+    // DBC UI_mapSpeedLimitUnits: 0=MPH, 1=KPH
+    ptCache_.UI_mapSpeedLimitUnits = (unit == SpeedUnit::Kmh) ? 1u : 0u;
 }
 
 void VirtualVehicle::SetGear(Gear g) {
     std::lock_guard<std::mutex> lk(mutex_);
-    // Reverse the Gear enum back to DBC raw
+    // Reverse the Gear enum back to DBC raw (0x118 lives on the vehicle bus)
     switch (g) {
-        case Gear::Park:    ptCache_.DI_gear = 1; break;
-        case Gear::Reverse: ptCache_.DI_gear = 2; break;
-        case Gear::Neutral: ptCache_.DI_gear = 3; break;
-        case Gear::Drive:   ptCache_.DI_gear = 4; break;
+        case Gear::Park:    vhCache_.DI_gear = 1; break;
+        case Gear::Reverse: vhCache_.DI_gear = 2; break;
+        case Gear::Neutral: vhCache_.DI_gear = 3; break;
+        case Gear::Drive:   vhCache_.DI_gear = 4; break;
     }
 }
 
@@ -74,35 +75,106 @@ void VirtualVehicle::SetHighBeam(bool on) {
 // Emit helpers (snapshot local copy, then encode + push)
 // ---------------------------------------------------------------------------
 
-void VirtualVehicle::EmitPtSpeed() {
-    PTSignalCache snap; { std::lock_guard<std::mutex> lk(mutex_); snap = ptCache_; }
-    ptQ_.pushDropOldest(EncodePT_0x3D9(snap));
-}
-
-void VirtualVehicle::EmitPtGear() {
-    PTSignalCache snap; { std::lock_guard<std::mutex> lk(mutex_); snap = ptCache_; }
-    ptQ_.pushDropOldest(EncodePT_0x118(snap));
-}
-
-void VirtualVehicle::EmitPtAp() {
-    PTSignalCache snap; { std::lock_guard<std::mutex> lk(mutex_); snap = ptCache_; }
-    ptQ_.pushDropOldest(EncodePT_0x399(snap));
-}
-
 void VirtualVehicle::EmitVhBlinkers() {
     VHSignalCache snap; { std::lock_guard<std::mutex> lk(mutex_); snap = vhCache_; }
     vhQ_.pushDropOldest(EncodeVH_0x3F5(snap));
 }
 
-void VirtualVehicle::EmitVhLights() {
-    VHSignalCache snap; { std::lock_guard<std::mutex> lk(mutex_); snap = vhCache_; }
-    vhQ_.pushDropOldest(EncodeVH_0x3E9(snap));
+void VirtualVehicle::EmitAll() {
+    PTSignalCache pt; VHSignalCache vh;
+    { std::lock_guard<std::mutex> lk(mutex_); pt = ptCache_; vh = vhCache_; }
+
+    // PT (Chassis) bus
+    ptQ_.pushDropOldest(EncodePT_0x3D9(pt));
+    ptQ_.pushDropOldest(EncodePT_0x399(pt));
+    ptQ_.pushDropOldest(EncodePT_0x2B9(pt));
+    ptQ_.pushDropOldest(EncodePT_0x389(pt));
+    ptQ_.pushDropOldest(EncodePT_0x3F8(pt));
+    ptQ_.pushDropOldest(EncodePT_0x145(pt));
+
+    // VH (Vehicle) bus
+    vhQ_.pushDropOldest(EncodeVH_0x118(vh));
+    vhQ_.pushDropOldest(EncodeVH_0x123(vh));
+    vhQ_.pushDropOldest(EncodeVH_0x3F5(vh));
+    vhQ_.pushDropOldest(EncodeVH_0x3B3(vh));
+    vhQ_.pushDropOldest(EncodeVH_0x3A1(vh));
+    vhQ_.pushDropOldest(EncodeVH_0x273(vh));
+    vhQ_.pushDropOldest(EncodeVH_0x293(vh));
+    vhQ_.pushDropOldest(EncodeVH_0x2B6(vh));
+    vhQ_.pushDropOldest(EncodeVH_0x267(vh));
+    vhQ_.pushDropOldest(EncodeVH_0x1D6(vh));
+    vhQ_.pushDropOldest(EncodeVH_0x252(vh));
+    vhQ_.pushDropOldest(EncodeVH_0x334(vh));
+    vhQ_.pushDropOldest(EncodeVH_0x3E9(vh));
+    vhQ_.pushDropOldest(EncodeVH_0x33A(vh));
+    vhQ_.pushDropOldest(EncodeVH_0x3F3(vh));
 }
 
-void VirtualVehicle::EmitAll() {
-    EmitPtSpeed();
-    EmitPtGear();
-    EmitPtAp();
-    EmitVhBlinkers();
-    EmitVhLights();
+// ---------------------------------------------------------------------------
+// Telltale / warning / battery setters (write underlying raw signals)
+// ---------------------------------------------------------------------------
+
+void VirtualVehicle::SetAutoHighBeam(bool on) {
+    std::lock_guard<std::mutex> lk(mutex_); vhCache_.UI_autoHighBeamEnabled = on ? 1u : 0u;
+}
+void VirtualVehicle::SetBrakeFault(bool on) {
+    std::lock_guard<std::mutex> lk(mutex_); ptCache_.ESP_ebdFaultLamp = on ? 1u : 0u;
+}
+void VirtualVehicle::SetAbsFault(bool on) {
+    std::lock_guard<std::mutex> lk(mutex_); ptCache_.ESP_absFaultLamp = on ? 1u : 0u;
+}
+void VirtualVehicle::SetEscActive(bool on) {
+    std::lock_guard<std::mutex> lk(mutex_); ptCache_.ESP_espLampFlash = on ? 1u : 0u;
+}
+void VirtualVehicle::SetEscFault(bool on) {
+    std::lock_guard<std::mutex> lk(mutex_); ptCache_.ESP_espFaultLamp = on ? 1u : 0u;
+}
+void VirtualVehicle::SetParkBrakeOn(bool on) {
+    std::lock_guard<std::mutex> lk(mutex_); vhCache_.DI_epbRequest = on ? 1u : 0u;
+}
+void VirtualVehicle::SetParkBrakeFault(bool on) {
+    std::lock_guard<std::mutex> lk(mutex_); vhCache_.UI_a019_ParkBrakeFault = on ? 1u : 0u;
+}
+void VirtualVehicle::SetTractionOff(bool on) {
+    std::lock_guard<std::mutex> lk(mutex_); vhCache_.DI_tractionControlMode = on ? 1u : 0u;
+}
+void VirtualVehicle::SetTpms(int level) {
+    std::lock_guard<std::mutex> lk(mutex_);
+    vhCache_.UI_a014_TPMSSoftWarning = (level == 1) ? 1u : 0u;
+    vhCache_.UI_a013_TPMSHardWarning = (level == 2) ? 1u : 0u;
+    vhCache_.UI_a017_TPMSSystemFault = (level == 3) ? 1u : 0u;
+}
+void VirtualVehicle::SetSeatbelt(bool on) {
+    std::lock_guard<std::mutex> lk(mutex_); vhCache_.VCFRONT_driverUnbuckled = on ? 1u : 0u;
+}
+void VirtualVehicle::SetDoorOpen(bool on) {
+    std::lock_guard<std::mutex> lk(mutex_); vhCache_.UI_a001_DriverDoorOpen = on ? 1u : 0u;
+}
+void VirtualVehicle::SetFcw(bool on) {
+    std::lock_guard<std::mutex> lk(mutex_); ptCache_.DAS_forwardCollisionWarning = on ? 1u : 0u;
+}
+void VirtualVehicle::SetLdw(bool on) {
+    std::lock_guard<std::mutex> lk(mutex_); ptCache_.DAS_laneDepartureWarning = on ? 1u : 0u;
+}
+void VirtualVehicle::SetRegenLimited(bool on) {
+    std::lock_guard<std::mutex> lk(mutex_); vhCache_.DI_regenLight = on ? 1u : 0u;
+}
+void VirtualVehicle::SetPowerLimited(bool on) {
+    std::lock_guard<std::mutex> lk(mutex_); vhCache_.BMS_powerLimitsState = on ? 1u : 0u;
+}
+void VirtualVehicle::SetVehicleHold(bool on) {
+    std::lock_guard<std::mutex> lk(mutex_); vhCache_.DI_vehicleHoldTelltaleOn = on ? 1u : 0u;
+}
+void VirtualVehicle::SetApHandsOn(int level) {
+    std::lock_guard<std::mutex> lk(mutex_); ptCache_.DAS_autopilotHandsOnState = (uint8_t)level;
+}
+void VirtualVehicle::SetApSetSpeed(float kmh) {
+    std::lock_guard<std::mutex> lk(mutex_); ptCache_.DAS_setSpeed = kmh;
+}
+void VirtualVehicle::SetBatterySoc(int pct) {
+    std::lock_guard<std::mutex> lk(mutex_); vhCache_.UI_SOC = (uint8_t)pct;
+}
+void VirtualVehicle::SetRangeKm(int km) {
+    std::lock_guard<std::mutex> lk(mutex_);
+    vhCache_.UI_Range = (uint16_t)(km / 1.609344f);  // signal is in miles
 }
