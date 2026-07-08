@@ -170,7 +170,7 @@ void ClusterScreen::Create(lv_obj_t* parent) {
     lv_obj_set_style_text_font(unitLabel_, &pretendard_24, 0);   // speed unit (20 * 1.2)
     lv_obj_set_width(unitLabel_, 192);    // 160 * 1.2
     lv_obj_set_style_text_align(unitLabel_, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(unitLabel_, LV_ALIGN_CENTER, 0, 64);   // just below the centred number (grew with pretendard_bold_114)
+    lv_obj_align(unitLabel_, LV_ALIGN_CENTER, 0, 40);   // just below the centred number (gap halved per feedback)
     lv_label_set_text(unitLabel_, "");
 
     // ---- LEFT: gear gallery (carousel, right of the icon columns) ----
@@ -290,17 +290,18 @@ void ClusterScreen::Create(lv_obj_t* parent) {
     ttAbs_   = MakeIcon(scr, &telltale_abs,           kGridX1, kGridY[1]);
     ttEsc_   = MakeIcon(scr, &telltale_esc,           kGridX1, kGridY[2]);
     ttTc_    = MakeIcon(scr, &telltale_traction_off,  kGridX1, kGridY[3]);
-    ttPark_  = MakeIcon(scr, &telltale_park,          kGridX1, kGridY[4]);
+    ttPark_  = MakeIcon(scr, &telltale_park_fault,    kGridX1, kGridY[4]);   // fault only
 
-    // ---- CENTER-BOTTOM: safety icons (5, centered on screen center) ----
-    // seatbelt / door / hold / regen limited / TPMS
+    // ---- CENTER-BOTTOM: safety icons (6, centered on screen center) ----
+    // park brake ON / seatbelt / door / hold / regen limited / TPMS
     const int sfStep = 54, sfY = 224;
-    const int sfX0 = kCenterX - 2 * sfStep - 24;  // center the 5-wide row
-    sfBelt_  = MakeIcon(scr, &telltale_seatbelt,       sfX0 + 0 * sfStep, sfY);
-    sfDoor_  = MakeIcon(scr, &telltale_door_open,      sfX0 + 1 * sfStep, sfY);
-    sfHold_  = MakeIcon(scr, &telltale_vehicle_hold,   sfX0 + 2 * sfStep, sfY);
-    sfRegen_ = MakeIcon(scr, &telltale_regen_limited,  sfX0 + 3 * sfStep, sfY);
-    sfTpms_  = MakeIcon(scr, &telltale_tpms,           sfX0 + 4 * sfStep, sfY);
+    const int sfX0 = kCenterX - 2 * sfStep - 24 - sfStep / 2;  // center the 6-wide row
+    sfParkOn_ = MakeIcon(scr, &telltale_park,          sfX0 + 0 * sfStep, sfY);
+    sfBelt_   = MakeIcon(scr, &telltale_seatbelt,      sfX0 + 1 * sfStep, sfY);
+    sfDoor_   = MakeIcon(scr, &telltale_door_open,     sfX0 + 2 * sfStep, sfY);
+    sfHold_   = MakeIcon(scr, &telltale_vehicle_hold,  sfX0 + 3 * sfStep, sfY);
+    sfRegen_  = MakeIcon(scr, &telltale_regen_limited, sfX0 + 4 * sfStep, sfY);
+    sfTpms_   = MakeIcon(scr, &telltale_tpms,          sfX0 + 5 * sfStep, sfY);
 
     // ---- RIGHT: range / battery / SOC ----
     // Range number + unit. Number is centred on the battery-bar centre each frame
@@ -502,18 +503,11 @@ void ClusterScreen::Update(const VehicleState& s) {
         SetTellBlink(ttEsc_, s.escActive, kAmber, /*blink=*/true, blinkPhase_);
     }
     SetTell(ttTc_, s.tractionControlOff, kAmber);
-    // Park brake: two distinct icons (shared slot, src swap) — engaged vs. electrical fault.
-    if (s.parkBrakeFault) {
-        lv_image_set_src(ttPark_, &telltale_park_fault);
-        SetTell(ttPark_, true, kAmber);
-    } else if (s.parkBrakeOn) {
-        lv_image_set_src(ttPark_, &telltale_park);
-        SetTell(ttPark_, true, kRed);
-    } else {
-        SetTell(ttPark_, false, kRed);
-    }
+    // Park brake: fault stays in the left grid; engaged now lives in center-bottom.
+    SetTell(ttPark_, s.parkBrakeFault, kAmber);
 
     // --- Center-bottom safety ---
+    SetTell(sfParkOn_, s.parkBrakeOn, kRed);
     SetTell(sfBelt_, s.driverBeltUnbuckled || s.passengerBeltUnbuckled, kRed);
     SetTell(sfDoor_, s.doorOpen, kRed);
     SetTell(sfHold_, s.vehicleHold, kHold);
@@ -541,10 +535,10 @@ void ClusterScreen::Update(const VehicleState& s) {
     }
     // Centre the number on the battery-bar centre (x=1187); y raised from 64 to
     // 50 to compensate for pretendard_62's taller line height (was pretendard_48).
-    // The unit is raised 15px so it lines up with the number's baseline (not its box).
+    // The unit sits 5px above the number's box-bottom (moved down 10px per feedback).
     lv_obj_update_layout(rangeNumLabel_);
     lv_obj_set_pos(rangeNumLabel_, 1187 - lv_obj_get_width(rangeNumLabel_) / 2, 50);
-    lv_obj_align_to(rangeUnitLabel_, rangeNumLabel_, LV_ALIGN_OUT_RIGHT_BOTTOM, 6, -15);
+    lv_obj_align_to(rangeUnitLabel_, rangeNumLabel_, LV_ALIGN_OUT_RIGHT_BOTTOM, 6, -5);
     if (s.batterySocValid) {
         lv_bar_set_value(batteryBar_, s.batterySoc, LV_ANIM_OFF);
         snprintf(buf, sizeof(buf), "%d", s.batterySoc);

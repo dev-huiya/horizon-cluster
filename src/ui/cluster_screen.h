@@ -9,7 +9,7 @@
 //   LEFT   (0..474)   : 5x2 fixed telltale icon grid (no collapse)
 //   CENTER (474..950) : speed (absolute screen-center x=712), km/h, turn signals,
 //                       AP set-speed (left), road speed-limit sign (right),
-//                       up to 5 safety icons (bottom)
+//                       up to 6 safety icons (bottom)
 //   RIGHT  (950..1424): range (km), battery bar (20% dividers), SOC %
 //
 // Rules:
@@ -62,14 +62,15 @@ private:
     lv_obj_t* ttAbs_   = nullptr;   // fault (solid amber) / active (blink green)
     lv_obj_t* ttEsc_   = nullptr;   // active/fault (color)
     lv_obj_t* ttTc_    = nullptr;   // traction control off
-    lv_obj_t* ttPark_  = nullptr;   // on/fault (color)
+    lv_obj_t* ttPark_  = nullptr;   // park-brake FAULT only (amber)
 
-    // --- Center-bottom safety icons (5) ---
-    lv_obj_t* sfBelt_  = nullptr;
-    lv_obj_t* sfDoor_  = nullptr;
-    lv_obj_t* sfHold_  = nullptr;
-    lv_obj_t* sfRegen_ = nullptr;
-    lv_obj_t* sfTpms_  = nullptr;
+    // --- Center-bottom safety icons (6) ---
+    lv_obj_t* sfParkOn_ = nullptr;  // park-brake engaged (red) — leftmost
+    lv_obj_t* sfBelt_   = nullptr;
+    lv_obj_t* sfDoor_   = nullptr;
+    lv_obj_t* sfHold_   = nullptr;
+    lv_obj_t* sfRegen_  = nullptr;
+    lv_obj_t* sfTpms_   = nullptr;
 
     // --- Right: range / battery / SOC ---
     lv_obj_t* rangeNumLabel_  = nullptr;

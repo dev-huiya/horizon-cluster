@@ -59,7 +59,10 @@ tools/
 
 - 방식: **단색 알파 실루엣** PNG → LVGL C 배열(`lv_image_dsc_t`, **A8**), `LVGLImage.py` 사용.
   런타임에 `lv_obj_set_style_image_recolor()`로 상황별 색을 입힌다(색은 코드가 결정).
-- 현재는 **플레이스홀더**(흰 실루엣, 라벨은 투명하게 뚫음). `tools/gen_placeholder_icons.py`가 생성.
+- 일부는 **플레이스홀더**(흰 실루엣, 라벨은 투명하게 뚫음, `tools/gen_placeholder_icons.py`가 생성)이고
+  일부는 실제 아트로 교체됨(현재: brake/park/park_fault/seatbelt/tpms/fog_front/beam_high/beam_auto/
+  turn_left/turn_right). PNG를 덮어쓴 뒤 `python tools/gen_assets.py --icons`만 다시 실행하면 됨
+  (자동 생성은 하지 않음 — placeholder 스크립트는 임시 아이콘이 필요할 때만 수동 실행).
 - **색 = 코드에서 틴트**: 같은 아이콘을 상태별로 재사용(brake red/amber, park on/fault,
   esc 정상/고장, TPMS soft/hard 등). **모양이 다르면**(하향빔≠상향빔) 아이콘은 별도.
 - 빔 공유 슬롯: `beam_low/high/auto/auto_standby` 중 하나를 src 스왑 + recolor.
@@ -104,13 +107,17 @@ tools/
 | `telltale_abs` | `ABS` | ABS — **고장(상시, 우선)** / **작동 중(점멸)** | 주황 상시(고장) · 초록 점멸(작동) |
 | `telltale_esc` | `ESC` | 차체자세제어 — **능동 제어 중(점멸)** / 고장(상시) | 주황 점멸(능동) · 주황 상시(고장) |
 | `telltale_traction_off` | `TC` | 트랙션 컨트롤 꺼짐 / 슬립스타트 모드 | 주황 |
-| `telltale_park` | `P!` | 주차 브레이크 **작동 중** (별도 아이콘, 아래 참고) | 빨강 상시 |
-| `telltale_park_fault` | `PEF` | 주차 브레이크 **전기 계통 고장** (별도 아이콘, `telltale_park`과 같은 슬롯에서 src 스왑) | 주황 상시 |
+| `telltale_park_fault` | `PEF` | 주차 브레이크 **전기 계통 고장** (좌측 그리드 전용 슬롯) | 주황 상시 |
 
-**중앙 하단 — 5종**
+> 주차 브레이크 **작동 중**(`telltale_park`)은 더 이상 이 슬롯을 공유하지 않고, 중앙 하단으로
+> 이동했다(아래 "중앙 하단" 표 참고). 고장(`ttPark_`)과 작동(`sfParkOn_`)은 서로 다른 위젯이라
+> 두 상태가 동시에 발생해도 각자 독립적으로 표시된다.
+
+**중앙 하단 — 6종**
 
 | 아이콘 | 플레이스홀더 | 의미 | 색 |
 |---|---|---|---|
+| `telltale_park` | `P!` | 주차 브레이크 **작동 중** (맨 왼쪽, 좌측 그리드의 고장 슬롯과 분리) | 빨강 상시 |
 | `telltale_seatbelt` | `BELT` | 안전벨트 미착용 (운전석 또는 동승석) | 빨강 |
 | `telltale_door_open` | `DOOR` | 도어/트렁크/프렁크 중 하나 이상 열림 | 빨강 |
 | `telltale_vehicle_hold` | `HOLD` | 차량 홀드(정차 중 브레이크 자동 유지) | `#88898B` |
@@ -156,9 +163,10 @@ tools/
 | col2-2 | abs | absFault→amber(우선) · absActive→green 점멸 |
 | col2-3 | esc | escFault→amber 상시 · escActive→amber 점멸 |
 | col2-4 | traction_off | tractionControlOff / amber |
-| col2-5 | park / park_fault (공유 슬롯) | parkBrakeOn→park(red) · parkBrakeFault→park_fault(amber) |
+| col2-5 | park_fault | parkBrakeFault / amber |
 
-**중앙 하단 5**: seatbelt(red) · door_open(red) · vehicle_hold(`#88898B`) · regen_limited(green) · tpms(hard→red · soft→amber · fault→red 점멸)
+**중앙 하단 6** (맨 왼쪽부터): park(red, parkBrakeOn) · seatbelt(red) · door_open(red) ·
+vehicle_hold(`#88898B`) · regen_limited(green) · tpms(hard→red · soft→amber · fault→red 점멸)
 
 (신호 매핑 근거: [can-telltales.md](./can-telltales.md))
 
