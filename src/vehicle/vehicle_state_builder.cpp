@@ -260,6 +260,8 @@ VehicleState VehicleStateBuilder::Build(const SignalCacheSnapshot& s, uint32_t n
                      && s.vh.VCFRONT_turnSignalLeftStatus == 1;  // 1=ON
     out.rightBlink = IsFresh(s.vh.VCFRONT_turnSignalRightStatus_ts, now_ms, TimeoutPolicy::kBlinkerMs)
                      && s.vh.VCFRONT_turnSignalRightStatus == 1;
+    out.hazard = IsFresh(s.vh.DAS_hazardLightRequest_ts, now_ms, TimeoutPolicy::kBlinkerMs)
+                 && s.vh.DAS_hazardLightRequest == 1;
 
     // --- Lights (hold last on timeout — no Valid flag) ---
     bool lightsFresh = IsFresh(s.vh.UI_lightSwitch_ts, now_ms, TimeoutPolicy::kLightsMs);

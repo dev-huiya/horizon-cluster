@@ -43,6 +43,7 @@ private:
     bool    autoHighBeam_ = false;
     bool    leftBlink_    = false;
     bool    rightBlink_   = false;
+    bool    hazard_       = false;
     int     speedLimit_   = 0;
     int     scenarioIdx_  = 0;
     bool    scenarioRunning_ = false;

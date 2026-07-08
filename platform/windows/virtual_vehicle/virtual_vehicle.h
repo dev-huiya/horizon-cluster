@@ -57,6 +57,7 @@ public:
     void SetSpeedLimit(int kmh);
     void SetLeftBlink(bool on);
     void SetRightBlink(bool on);
+    void SetHazard(bool on);
     void SetLightSwitch(LightSwitchMode m);
     void SetLowBeam(bool on);
     void SetHighBeam(bool on);

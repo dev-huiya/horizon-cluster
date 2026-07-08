@@ -169,6 +169,7 @@ struct VehicleState {
     // Timeout → forced OFF (no Valid flag — frozen ON is worse than false OFF)
     bool leftBlink  = false;
     bool rightBlink = false;
+    bool hazard     = false;   // both blinkers (DAS_hazardLightRequest)
 
     // --- Speed limit ---
     int  speedLimit      = 0;

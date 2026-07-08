@@ -37,9 +37,9 @@ private:
     lv_obj_t* gearFadeR_      = nullptr;
     int       lastGearIdx_    = -1;
 
-    // --- Turn signals (center top corners) ---
-    lv_obj_t* leftBlinkLabel_  = nullptr;
-    lv_obj_t* rightBlinkLabel_ = nullptr;
+    // --- Turn signals (center top corners, image-based) ---
+    lv_obj_t* blinkLeft_  = nullptr;
+    lv_obj_t* blinkRight_ = nullptr;
 
     // --- Road speed-limit sign (center-right, LVGL shapes) ---
     lv_obj_t* limitRing_   = nullptr;   // red disc + thin white outer outline

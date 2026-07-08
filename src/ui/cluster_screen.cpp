@@ -32,6 +32,8 @@ extern "C" {
     LV_IMAGE_DECLARE(telltale_fcw);
     LV_IMAGE_DECLARE(telltale_lane_departure);
     LV_IMAGE_DECLARE(telltale_traction_off);
+    LV_IMAGE_DECLARE(telltale_turn_left);
+    LV_IMAGE_DECLARE(telltale_turn_right);
 }
 
 // ---------------------------------------------------------------------------
@@ -54,12 +56,27 @@ constexpr int kGridX1 = 62;    // col2 x
 constexpr int kGridY[5] = {10, 62, 114, 166, 218};
 
 // Gear gallery (left area, right of the icon columns)
-constexpr int kGearViewX = 132, kGearViewY = 92, kGearViewW = 320, kGearViewH = 96;
-constexpr int kGearStep  = 56;   // spacing between P/R/N/D (narrowed by 1/3 from 84)
+constexpr int kGearViewX = 132, kGearViewY = 92, kGearViewW = 280, kGearViewH = 96;
+constexpr int kGearStep  = 56;   // spacing between P/R/N/D
+constexpr int kGearFadeW = 60;   // edge fade: only current +/-1 stay clear, rest fade
 int GearRowTargetX(int idx) { return kGearViewW / 2 - (idx * kGearStep + kGearStep / 2); }
 
-// lv_anim exec callback: slide the gear row horizontally.
+// lv_anim exec callbacks: slide the gear row, and scale a gear item (256 = 100%).
 void GearAnimX(void* obj, int32_t v) { lv_obj_set_x(static_cast<lv_obj_t*>(obj), v); }
+void GearAnimScale(void* obj, int32_t v) {
+    lv_obj_t* o = static_cast<lv_obj_t*>(obj);
+    lv_obj_set_style_transform_scale_x(o, v, 0);
+    lv_obj_set_style_transform_scale_y(o, v, 0);
+}
+void StartAnim(lv_obj_t* var, lv_anim_exec_xcb_t cb, int32_t from, int32_t to) {
+    lv_anim_t a; lv_anim_init(&a);
+    lv_anim_set_var(&a, var);
+    lv_anim_set_exec_cb(&a, cb);
+    lv_anim_set_values(&a, from, to);
+    lv_anim_set_duration(&a, 320);
+    lv_anim_set_path_cb(&a, lv_anim_path_ease_out);
+    lv_anim_start(&a);
+}
 
 uint32_t NowMs() { return lv_tick_get(); }
 
@@ -142,6 +159,10 @@ void ClusterScreen::Create(lv_obj_t* parent) {
         lv_obj_set_width(gearItems_[i], kGearStep);
         lv_obj_set_style_text_align(gearItems_[i], LV_TEXT_ALIGN_CENTER, 0);
         lv_obj_align(gearItems_[i], LV_ALIGN_LEFT_MID, i * kGearStep, 0);
+        lv_obj_set_style_transform_pivot_x(gearItems_[i], LV_PCT(50), 0);  // scale from center
+        lv_obj_set_style_transform_pivot_y(gearItems_[i], LV_PCT(50), 0);
+        lv_obj_set_style_transform_scale_x(gearItems_[i], LV_SCALE_NONE, 0);
+        lv_obj_set_style_transform_scale_y(gearItems_[i], LV_SCALE_NONE, 0);
         lv_label_set_text(gearItems_[i], kGearGlyph[i]);
     }
     // edge fade (transparent gradient) to give the gallery look
@@ -149,7 +170,7 @@ void ClusterScreen::Create(lv_obj_t* parent) {
         lv_obj_t* f = lv_obj_create(gearView_);
         lv_obj_remove_style_all(f);
         lv_obj_set_pos(f, x, 0);
-        lv_obj_set_size(f, 64, kGearViewH);
+        lv_obj_set_size(f, kGearFadeW, kGearViewH);
         lv_obj_set_style_bg_color(f, Col(0x111111), 0);
         lv_obj_set_style_bg_grad_dir(f, LV_GRAD_DIR_HOR, 0);
         lv_obj_set_style_bg_grad_color(f, Col(0x111111), 0);
@@ -158,7 +179,7 @@ void ClusterScreen::Create(lv_obj_t* parent) {
         return f;
     };
     gearFadeL_ = makeFade(0, true);
-    gearFadeR_ = makeFade(kGearViewW - 64, false);
+    gearFadeR_ = makeFade(kGearViewW - kGearFadeW, false);
 
     // AP max set-speed (center-left, mirrors the speed-limit sign). Number in the
     // same bold font as the limit; "최대" in blue underneath. Shown only when AP active.
@@ -178,18 +199,11 @@ void ClusterScreen::Create(lv_obj_t* parent) {
     lv_obj_set_pos(apMaxLabel_, 524 - 60, 150);
     lv_label_set_text(apMaxLabel_, "");
 
-    // Turn signals (center top corners)
-    leftBlinkLabel_ = lv_label_create(scr);
-    lv_obj_add_style(leftBlinkLabel_, &stBig, 0);
-    lv_obj_set_style_text_color(leftBlinkLabel_, Col(kGreen), 0);
-    lv_obj_set_pos(leftBlinkLabel_, 486, 14);
-    lv_label_set_text(leftBlinkLabel_, " ");
-
-    rightBlinkLabel_ = lv_label_create(scr);
-    lv_obj_add_style(rightBlinkLabel_, &stBig, 0);
-    lv_obj_set_style_text_color(rightBlinkLabel_, Col(kGreen), 0);
-    lv_obj_set_pos(rightBlinkLabel_, 908, 14);
-    lv_label_set_text(rightBlinkLabel_, " ");
+    // Turn signals (center top corners, image arrows tinted green)
+    blinkLeft_  = MakeIcon(scr, &telltale_turn_left,  486, 14);
+    lv_obj_set_style_image_recolor(blinkLeft_,  Col(kGreen), 0);
+    blinkRight_ = MakeIcon(scr, &telltale_turn_right, 908, 14);
+    lv_obj_set_style_image_recolor(blinkRight_, Col(kGreen), 0);
 
     // ---- CENTER-RIGHT: road speed-limit sign (LVGL shapes) ----
     // red disc + thin white outer outline
@@ -254,7 +268,8 @@ void ClusterScreen::Create(lv_obj_t* parent) {
     lv_obj_add_style(rangeUnitLabel_, &stSmall, 0);
     lv_label_set_text(rangeUnitLabel_, "km");
 
-    const int kBarX = 1010, kBarY = 116, kBarW = 354, kBarH = 15;
+    // Bar vertically centred on the screen (y=140); range above, E/F + SOC below.
+    const int kBarX = 1010, kBarY = 132, kBarW = 354, kBarH = 15;
     batteryBar_ = lv_bar_create(scr);
     lv_obj_set_size(batteryBar_, kBarW, kBarH);
     lv_obj_set_pos(batteryBar_, kBarX, kBarY);
@@ -310,26 +325,28 @@ void ClusterScreen::Update(const VehicleState& s) {
         lv_label_set_text(unitLabel_, "");
     }
 
-    // --- Gear gallery (carousel with slide animation) ---
+    // --- Gear gallery (carousel; size/weight/position animate together) ---
     if (s.gearValid) {
         int idx = static_cast<int>(s.gear);   // Park=0,R=1,N=2,D=3
-        for (int i = 0; i < 4; ++i) {
-            bool cur = (i == idx);
-            lv_obj_set_style_text_color(gearItems_[i], cur ? lv_color_white() : Col(0x4A4A4A), 0);
-            lv_obj_set_style_text_font(gearItems_[i], cur ? &pretendard_bold_48 : &pretendard_28, 0);
-        }
         if (idx != lastGearIdx_) {
-            int target = GearRowTargetX(idx);
+            // New current → bold + white; old current → regular + dim.
+            lv_obj_set_style_text_font(gearItems_[idx], &pretendard_bold_48, 0);
+            lv_obj_set_style_text_color(gearItems_[idx], lv_color_white(), 0);
+            if (lastGearIdx_ >= 0) {
+                lv_obj_set_style_text_font(gearItems_[lastGearIdx_], &pretendard_28, 0);
+                lv_obj_set_style_text_color(gearItems_[lastGearIdx_], Col(0x4A4A4A), 0);
+            }
             if (lastGearIdx_ < 0) {
-                lv_obj_set_x(gearRow_, target);          // no animation on first show
+                lv_obj_set_x(gearRow_, GearRowTargetX(idx));   // first show, no animation
             } else {
-                lv_anim_t a; lv_anim_init(&a);
-                lv_anim_set_var(&a, gearRow_);
-                lv_anim_set_exec_cb(&a, GearAnimX);
-                lv_anim_set_values(&a, lv_obj_get_x(gearRow_), target);
-                lv_anim_set_duration(&a, 320);
-                lv_anim_set_path_cb(&a, lv_anim_path_ease_out);
-                lv_anim_start(&a);
+                StartAnim(gearRow_, GearAnimX, lv_obj_get_x(gearRow_), GearRowTargetX(idx));
+                // Mask the font-size pop: start the incoming at the outgoing visual
+                // size (~28/48) and grow to full; start the outgoing at its old size
+                // (~48/28) and shrink. Set the start value now to avoid a 1-frame pop.
+                GearAnimScale(gearItems_[idx], 149);
+                StartAnim(gearItems_[idx], GearAnimScale, 149, LV_SCALE_NONE);
+                GearAnimScale(gearItems_[lastGearIdx_], 439);
+                StartAnim(gearItems_[lastGearIdx_], GearAnimScale, 439, LV_SCALE_NONE);
             }
             lastGearIdx_ = idx;
         }
@@ -401,7 +418,7 @@ void ClusterScreen::Update(const VehicleState& s) {
     // Centre the number on the battery-bar centre (x=1187). Both sit 10px lower;
     // the unit is raised 15px so it lines up with the number's baseline (not its box).
     lv_obj_update_layout(rangeNumLabel_);
-    lv_obj_set_pos(rangeNumLabel_, 1187 - lv_obj_get_width(rangeNumLabel_) / 2, 52);
+    lv_obj_set_pos(rangeNumLabel_, 1187 - lv_obj_get_width(rangeNumLabel_) / 2, 64);
     lv_obj_align_to(rangeUnitLabel_, rangeNumLabel_, LV_ALIGN_OUT_RIGHT_BOTTOM, 6, -15);
     if (s.batterySocValid) {
         lv_bar_set_value(batteryBar_, s.batterySoc, LV_ANIM_OFF);
@@ -413,7 +430,7 @@ void ClusterScreen::Update(const VehicleState& s) {
     }
     // Centre the SOC number on the bar centre (x=1187); "%" baseline-aligned beside.
     lv_obj_update_layout(socNum_);
-    lv_obj_set_pos(socNum_, 1187 - lv_obj_get_width(socNum_) / 2, 151);
+    lv_obj_set_pos(socNum_, 1187 - lv_obj_get_width(socNum_) / 2, 169);
     lv_obj_align_to(socUnit_, socNum_, LV_ALIGN_OUT_RIGHT_BOTTOM, 4, -4);
 
     // --- Blinkers (500ms toggle) ---
@@ -422,8 +439,9 @@ void ClusterScreen::Update(const VehicleState& s) {
         blinkPhase_  = !blinkPhase_;
         lastBlinkMs_ = now;
     }
-    lv_label_set_text(leftBlinkLabel_,  (s.leftBlink  && blinkPhase_) ? "<" : " ");
-    lv_label_set_text(rightBlinkLabel_, (s.rightBlink && blinkPhase_) ? ">" : " ");
+    // Hazard = both sides flash.
+    lv_obj_set_hidden(blinkLeft_,  !((s.leftBlink  || s.hazard) && blinkPhase_));
+    lv_obj_set_hidden(blinkRight_, !((s.rightBlink || s.hazard) && blinkPhase_));
 
     // --- Console diagnostics (~1s) ---
     if (++dbgUpdateCount_ % 60 == 1) {

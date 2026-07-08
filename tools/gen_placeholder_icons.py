@@ -46,6 +46,9 @@ ICONS = [
     ("telltale_blind_spot_l",      "BSL"),
     ("telltale_blind_spot_r",      "BSR"),
     ("telltale_hands_on",          "HAND"),
+    # turn-signal / hazard arrows (drawn as triangles, no label)
+    ("telltale_turn_left",         ""),
+    ("telltale_turn_right",        ""),
 ]
 
 
@@ -68,6 +71,20 @@ def fit_font(draw, label):
 
 
 def draw_icon(stem, label):
+    # Turn-signal / hazard arrows: filled triangle silhouette (no label).
+    if stem.endswith("turn_left") or stem.endswith("turn_right"):
+        img = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        m = 8
+        if stem.endswith("turn_right"):
+            pts = [(m, m), (m, SIZE - m), (SIZE - m, SIZE // 2)]
+        else:
+            pts = [(SIZE - m, m), (SIZE - m, SIZE - m), (m, SIZE // 2)]
+        d.polygon(pts, fill=(255, 255, 255, 255))
+        out = OUT / f"{stem}.png"
+        img.save(out)
+        return out
+
     # Opaque white rounded tile...
     tile = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     d = ImageDraw.Draw(tile)

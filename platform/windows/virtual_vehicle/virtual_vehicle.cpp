@@ -57,6 +57,11 @@ void VirtualVehicle::SetRightBlink(bool on) {
     vhCache_.VCFRONT_turnSignalRightStatus = on ? 1u : 0u;
 }
 
+void VirtualVehicle::SetHazard(bool on) {
+    std::lock_guard<std::mutex> lk(mutex_);
+    vhCache_.DAS_hazardLightRequest = on ? 1u : 0u;
+}
+
 void VirtualVehicle::SetLightSwitch(LightSwitchMode m) {
     std::lock_guard<std::mutex> lk(mutex_);
     vhCache_.UI_lightSwitch = static_cast<uint8_t>(m);

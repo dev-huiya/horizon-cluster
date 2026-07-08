@@ -162,6 +162,8 @@ void MockController::DrawBlinkerSection() {
     if (ImGui::Checkbox("Left", &leftBlink_))   vv_.SetLeftBlink(leftBlink_);
     ImGui::SameLine();
     if (ImGui::Checkbox("Right", &rightBlink_)) vv_.SetRightBlink(rightBlink_);
+    ImGui::SameLine();
+    if (ImGui::Checkbox("Hazard", &hazard_))    vv_.SetHazard(hazard_);
 }
 
 void MockController::DrawScenarioSection() {
