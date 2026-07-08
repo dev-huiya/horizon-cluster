@@ -115,11 +115,11 @@ void VirtualVehicle::EmitAll() {
     vhQ_.pushDropOldest(EncodeVH_0x2B6(vh));
     vhQ_.pushDropOldest(EncodeVH_0x267(vh));
     vhQ_.pushDropOldest(EncodeVH_0x1D6(vh));
-    vhQ_.pushDropOldest(EncodeVH_0x252(vh));
     vhQ_.pushDropOldest(EncodeVH_0x334(vh));
     vhQ_.pushDropOldest(EncodeVH_0x3E9(vh));
     vhQ_.pushDropOldest(EncodeVH_0x33A(vh));
     vhQ_.pushDropOldest(EncodeVH_0x3F3(vh));
+    vhQ_.pushDropOldest(EncodeVH_0x3E3(vh));
 }
 
 // ---------------------------------------------------------------------------
@@ -129,11 +129,22 @@ void VirtualVehicle::EmitAll() {
 void VirtualVehicle::SetAutoHighBeam(bool on) {
     std::lock_guard<std::mutex> lk(mutex_); vhCache_.UI_autoHighBeamEnabled = on ? 1u : 0u;
 }
+void VirtualVehicle::SetFrontFog(bool on) {
+    std::lock_guard<std::mutex> lk(mutex_);
+    vhCache_.VCFRONT_fogLeftStatus  = on ? 1u : 0u;
+    vhCache_.VCFRONT_fogRightStatus = on ? 1u : 0u;
+}
+void VirtualVehicle::SetRearFog(bool on) {
+    std::lock_guard<std::mutex> lk(mutex_); vhCache_.VCRIGHT_rearFogLightStatus = on ? 1u : 0u;
+}
 void VirtualVehicle::SetBrakeFault(bool on) {
     std::lock_guard<std::mutex> lk(mutex_); ptCache_.ESP_ebdFaultLamp = on ? 1u : 0u;
 }
 void VirtualVehicle::SetAbsFault(bool on) {
     std::lock_guard<std::mutex> lk(mutex_); ptCache_.ESP_absFaultLamp = on ? 1u : 0u;
+}
+void VirtualVehicle::SetAbsActive(bool on) {
+    std::lock_guard<std::mutex> lk(mutex_); ptCache_.ESP_absBrakeEvent2 = on ? 1u : 0u;
 }
 void VirtualVehicle::SetEscActive(bool on) {
     std::lock_guard<std::mutex> lk(mutex_); ptCache_.ESP_espLampFlash = on ? 1u : 0u;
@@ -170,9 +181,6 @@ void VirtualVehicle::SetLdw(bool on) {
 }
 void VirtualVehicle::SetRegenLimited(bool on) {
     std::lock_guard<std::mutex> lk(mutex_); vhCache_.DI_regenLight = on ? 1u : 0u;
-}
-void VirtualVehicle::SetPowerLimited(bool on) {
-    std::lock_guard<std::mutex> lk(mutex_); vhCache_.BMS_powerLimitsState = on ? 1u : 0u;
 }
 void VirtualVehicle::SetVehicleHold(bool on) {
     std::lock_guard<std::mutex> lk(mutex_); vhCache_.DI_vehicleHoldTelltaleOn = on ? 1u : 0u;

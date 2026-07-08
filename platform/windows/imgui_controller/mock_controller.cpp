@@ -118,6 +118,9 @@ void MockController::DrawLightingSection() {
     if (ImGui::Checkbox("High Beam", &highBeam_)) vv_.SetHighBeam(highBeam_);
     ImGui::SameLine();
     if (ImGui::Checkbox("Auto High", &autoHighBeam_)) vv_.SetAutoHighBeam(autoHighBeam_);
+    if (ImGui::Checkbox("Front Fog", &frontFog_)) vv_.SetFrontFog(frontFog_);
+    ImGui::SameLine();
+    if (ImGui::Checkbox("Rear Fog", &rearFog_))   vv_.SetRearFog(rearFog_);
     if (ImGui::Checkbox("Daylight (white theme)", &dayMode_)) vv_.SetDaylight(dayMode_);
 }
 
@@ -131,7 +134,9 @@ void MockController::DrawTelltaleSection() {
     ImGui::TextUnformatted("Telltales / Warnings");
     if (ImGui::Checkbox("Brake (red)", &tBrake_))  vv_.SetBrakeFault(tBrake_);
     ImGui::SameLine();
-    if (ImGui::Checkbox("ABS", &tAbs_))            vv_.SetAbsFault(tAbs_);
+    if (ImGui::Checkbox("ABS fault", &tAbs_))      vv_.SetAbsFault(tAbs_);
+    ImGui::SameLine();
+    if (ImGui::Checkbox("ABS active", &tAbsActive_)) vv_.SetAbsActive(tAbsActive_);
     if (ImGui::Checkbox("ESC active", &tEscA_))    vv_.SetEscActive(tEscA_);
     ImGui::SameLine();
     if (ImGui::Checkbox("ESC fault", &tEscF_))     vv_.SetEscFault(tEscF_);
@@ -154,7 +159,6 @@ void MockController::DrawTelltaleSection() {
     ImGui::TextUnformatted("Powertrain:");
     if (ImGui::Checkbox("Regen limited", &tRegen_)) vv_.SetRegenLimited(tRegen_);
     ImGui::SameLine();
-    if (ImGui::Checkbox("Power limited", &tPower_)) vv_.SetPowerLimited(tPower_);
     if (ImGui::Checkbox("Vehicle hold", &tHold_))   vv_.SetVehicleHold(tHold_);
 }
 

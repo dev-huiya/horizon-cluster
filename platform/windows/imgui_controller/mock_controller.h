@@ -42,6 +42,8 @@ private:
     bool    lowBeam_      = false;
     bool    highBeam_     = false;
     bool    autoHighBeam_ = false;
+    bool    frontFog_     = false;
+    bool    rearFog_      = false;
     bool    leftBlink_    = false;
     bool    rightBlink_   = false;
     bool    hazard_       = false;
@@ -56,11 +58,11 @@ private:
     int     apHandsOn_   = 0;
 
     // Telltale / warning toggles
-    bool    tBrake_ = false, tAbs_ = false, tEscA_ = false, tEscF_ = false;
+    bool    tBrake_ = false, tAbs_ = false, tAbsActive_ = false, tEscA_ = false, tEscF_ = false;
     bool    tParkOn_ = false, tParkF_ = false, tTc_ = false;
     int     tpmsLevel_ = 0;   // 0=none,1=soft,2=hard,3=fault
     bool    tBelt_ = false, tDoor_ = false, tFcw_ = false, tLdw_ = false;
-    bool    tRegen_ = false, tPower_ = false, tHold_ = false;
+    bool    tRegen_ = false, tHold_ = false;
 
     std::vector<std::unique_ptr<ScenarioBase>> scenarios_;
 

@@ -31,7 +31,7 @@ PtFrame EncodePT_0x145(const PTSignalCache& cache);  // ESP brake/ABS/ESC lamps
 PtFrame EncodePT_0x2D3(const PTSignalCache& cache);  // UI_isSunUp (day/night)
 VhFrame EncodeVH_0x118(const VHSignalCache& cache);  // gear, EPB, regen, traction
 VhFrame EncodeVH_0x123(const VHSignalCache& cache);  // alert matrix (doors, TPMS, belts...)
-VhFrame EncodeVH_0x3F5(const VHSignalCache& cache);  // turn signals, beams
+VhFrame EncodeVH_0x3F5(const VHSignalCache& cache);  // turn signals, beams, front fog
 VhFrame EncodeVH_0x3B3(const VHSignalCache& cache);  // light switch
 VhFrame EncodeVH_0x3A1(const VHSignalCache& cache);  // seatbelts
 VhFrame EncodeVH_0x273(const VHSignalCache& cache);  // auto high beam
@@ -39,11 +39,11 @@ VhFrame EncodeVH_0x293(const VHSignalCache& cache);  // trailer mode, park brake
 VhFrame EncodeVH_0x2B6(const VHSignalCache& cache);  // vehicle hold
 VhFrame EncodeVH_0x267(const VHSignalCache& cache);  // trailer detected
 VhFrame EncodeVH_0x1D6(const VHSignalCache& cache);  // regen limits
-VhFrame EncodeVH_0x252(const VHSignalCache& cache);  // power limit
 VhFrame EncodeVH_0x334(const VHSignalCache& cache);  // system power limit
 VhFrame EncodeVH_0x3E9(const VHSignalCache& cache);  // high/low beam decision, hazard
 VhFrame EncodeVH_0x33A(const VHSignalCache& cache);  // SOC, range
 VhFrame EncodeVH_0x3F3(const VHSignalCache& cache);  // odometer
+VhFrame EncodeVH_0x3E3(const VHSignalCache& cache);  // rear fog light status
 
 class VirtualVehicle {
 public:
@@ -64,10 +64,13 @@ public:
     void SetLowBeam(bool on);
     void SetHighBeam(bool on);
     void SetAutoHighBeam(bool on);
+    void SetFrontFog(bool on);
+    void SetRearFog(bool on);
 
     // Telltale / warning toggles (write the underlying raw signals)
     void SetBrakeFault(bool on);
     void SetAbsFault(bool on);
+    void SetAbsActive(bool on);
     void SetEscActive(bool on);
     void SetEscFault(bool on);
     void SetParkBrakeOn(bool on);
@@ -79,7 +82,6 @@ public:
     void SetFcw(bool on);
     void SetLdw(bool on);
     void SetRegenLimited(bool on);
-    void SetPowerLimited(bool on);
     void SetVehicleHold(bool on);
     void SetApHandsOn(int level);   // DAS_autopilotHandsOnState raw
     void SetApSetSpeed(float kmh);
