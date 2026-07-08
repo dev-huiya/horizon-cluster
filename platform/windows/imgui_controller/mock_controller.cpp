@@ -118,6 +118,7 @@ void MockController::DrawLightingSection() {
     if (ImGui::Checkbox("High Beam", &highBeam_)) vv_.SetHighBeam(highBeam_);
     ImGui::SameLine();
     if (ImGui::Checkbox("Auto High", &autoHighBeam_)) vv_.SetAutoHighBeam(autoHighBeam_);
+    if (ImGui::Checkbox("Daylight (white theme)", &dayMode_)) vv_.SetDaylight(dayMode_);
 }
 
 void MockController::DrawBatterySection() {

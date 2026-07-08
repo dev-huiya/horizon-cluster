@@ -255,6 +255,13 @@ VehicleState VehicleStateBuilder::Build(const SignalCacheSnapshot& s, uint32_t n
         out.odometerKm = s.vh.UI_odometer;
     }
 
+    // Day/night (0=night, 1=day, 3=SNA)
+    out.daylightValid = IsFresh(s.pt.UI_isSunUp_ts, now_ms, TimeoutPolicy::kBatteryMs)
+                        && s.pt.UI_isSunUp != 3;
+    if (out.daylightValid) {
+        out.daylight = (s.pt.UI_isSunUp == 1);
+    }
+
     // --- Blinkers (timeout → forced OFF, no hold-last) ---
     out.leftBlink  = IsFresh(s.vh.VCFRONT_turnSignalLeftStatus_ts,  now_ms, TimeoutPolicy::kBlinkerMs)
                      && s.vh.VCFRONT_turnSignalLeftStatus == 1;  // 1=ON

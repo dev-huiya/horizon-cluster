@@ -28,6 +28,7 @@ PtFrame EncodePT_0x2B9(const PTSignalCache& cache);  // set speed, AEB
 PtFrame EncodePT_0x389(const PTSignalCache& cache);  // ACC speed limit, PMM
 PtFrame EncodePT_0x3F8(const PTSignalCache& cache);  // adaptive set speed
 PtFrame EncodePT_0x145(const PTSignalCache& cache);  // ESP brake/ABS/ESC lamps
+PtFrame EncodePT_0x2D3(const PTSignalCache& cache);  // UI_isSunUp (day/night)
 VhFrame EncodeVH_0x118(const VHSignalCache& cache);  // gear, EPB, regen, traction
 VhFrame EncodeVH_0x123(const VHSignalCache& cache);  // alert matrix (doors, TPMS, belts...)
 VhFrame EncodeVH_0x3F5(const VHSignalCache& cache);  // turn signals, beams
@@ -58,6 +59,7 @@ public:
     void SetLeftBlink(bool on);
     void SetRightBlink(bool on);
     void SetHazard(bool on);
+    void SetDaylight(bool day);   // UI_isSunUp (white/dark theme)
     void SetLightSwitch(LightSwitchMode m);
     void SetLowBeam(bool on);
     void SetHighBeam(bool on);

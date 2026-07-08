@@ -58,6 +58,8 @@ V1_SIGNALS = {
         ("DAS_longCollisionWarning",   0x389,   48,   4,  1.0,            0.0,  "uint8_t", "0=none, class, 15=SNA"),
         # --- 0x3F8 UI_driverAssistControl (1016) ---
         ("UI_adaptiveSetSpeedEnable",  0x3F8,   39,   1,  1.0,            0.0,  "uint8_t", "adaptive set-speed on"),
+        # --- 0x2D3 UI_solarData (723) ---
+        ("UI_isSunUp",                 0x2D3,   25,   2,  1.0,            0.0,  "uint8_t", "0=night,1=day,3=SNA"),
         # --- 0x145 ESP_status (325) ---
         ("ESP_ebdFaultLamp",           0x145,   16,   1,  1.0,            0.0,  "uint8_t", "red brake (EBD)"),
         ("ESP_absFaultLamp",           0x145,   17,   1,  1.0,            0.0,  "uint8_t", "amber ABS"),

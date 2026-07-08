@@ -46,6 +46,19 @@ constexpr uint32_t kAmber = 0xF09A1E;
 constexpr uint32_t kGreen = 0x2EB84C;
 constexpr uint32_t kBlue  = 0x2E7CE0;
 
+// Theme tokens (bg + neutral text/gear/battery). Semantic warning colours
+// (red/amber/green/blue) and the speed-limit sign stay constant across themes.
+struct ClusterTheme {
+    uint32_t bg, textMain, textDim, gearActive, gearDim, batEmpty, batFull;
+};
+constexpr ClusterTheme kDark  = {0x111111, 0xFFFFFF, 0xD8D8D8, 0xFFFFFF, 0x4A4A4A, 0x555555, 0xFFFFFF};
+constexpr ClusterTheme kWhite = {0xF2F2F2, 0x1A1A1A, 0x555555, 0x1A1A1A, 0xB8B8B8, 0xC8C8C8, 0x333333};
+
+// Style handles (set in Create) so ApplyTheme can retint shared text styles.
+lv_style_t *g_stSpeed = nullptr, *g_stBig = nullptr, *g_stMed = nullptr,
+           *g_stSmall = nullptr, *g_stGear = nullptr;
+const ClusterTheme* g_theme = &kDark;
+
 constexpr int kScreenW = 1424;
 constexpr int kScreenH = 280;
 constexpr int kCenterX = kScreenW / 2;   // 712 — absolute speed center
@@ -107,7 +120,7 @@ void SetTell(lv_obj_t* o, bool on, uint32_t color) {
 
 void ClusterScreen::Create(lv_obj_t* parent) {
     lv_obj_t* scr = parent ? parent : lv_scr_act();
-    lv_obj_set_style_bg_color(scr, Col(0x111111), LV_PART_MAIN);
+    scr_ = scr;
     lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, LV_PART_MAIN);
 
     // Shared text styles
@@ -126,19 +139,23 @@ void ClusterScreen::Create(lv_obj_t* parent) {
     static lv_style_t stLimit;
     lv_style_init(&stLimit); lv_style_set_text_font(&stLimit, &pretendard_bold_36);
 
+    // Expose shared styles so ApplyTheme() can retint them.
+    g_stSpeed = &stSpeed; g_stBig = &stBig; g_stMed = &stMed;
+    g_stSmall = &stSmall; g_stGear = &stGear;
+
     // ---- CENTER: speed (absolute screen center, vertical + horizontal) ----
     speedLabel_ = lv_label_create(scr);
     lv_obj_add_style(speedLabel_, &stSpeed, 0);
     lv_obj_set_width(speedLabel_, 320);
     lv_obj_set_style_text_align(speedLabel_, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(speedLabel_, LV_ALIGN_CENTER, 0, -16);
+    lv_obj_align(speedLabel_, LV_ALIGN_CENTER, 0, 0);   // number at true screen centre
     lv_label_set_text(speedLabel_, "--");
 
     unitLabel_ = lv_label_create(scr);
     lv_obj_add_style(unitLabel_, &stSmall, 0);
     lv_obj_set_width(unitLabel_, 160);
     lv_obj_set_style_text_align(unitLabel_, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(unitLabel_, LV_ALIGN_CENTER, 0, 30);   // closer to the speed number
+    lv_obj_align(unitLabel_, LV_ALIGN_CENTER, 0, 44);   // just below the centred number
     lv_label_set_text(unitLabel_, "");
 
     // ---- LEFT: gear gallery (carousel, right of the icon columns) ----
@@ -306,6 +323,42 @@ void ClusterScreen::Create(lv_obj_t* parent) {
     socUnit_ = lv_label_create(scr);
     lv_obj_add_style(socUnit_, &stSmall, 0);
     lv_label_set_text(socUnit_, "%");
+
+    ApplyTheme(false);   // dark by default until UI_isSunUp says otherwise
+}
+
+// ---------------------------------------------------------------------------
+// Theme — retint bg / neutral text / gear / battery (semantic colours stay)
+// ---------------------------------------------------------------------------
+
+void ClusterScreen::ApplyTheme(bool day) {
+    const ClusterTheme& t = day ? kWhite : kDark;
+    g_theme = &t;
+
+    lv_style_set_text_color(g_stSpeed, Col(t.textMain));
+    lv_style_set_text_color(g_stBig,   Col(t.textMain));
+    lv_style_set_text_color(g_stMed,   Col(t.textMain));
+    lv_style_set_text_color(g_stSmall, Col(t.textDim));
+    lv_style_set_text_color(g_stGear,  Col(t.gearDim));
+    lv_obj_report_style_change(nullptr);
+
+    lv_obj_set_style_bg_color(scr_, Col(t.bg), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(batteryBar_, Col(t.batEmpty), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(batteryBar_, Col(t.batFull),  LV_PART_INDICATOR);
+    lv_obj_set_style_text_color(apSpeedNum_, Col(t.textMain), 0);
+    // gear-carousel edge fades blend into the (theme) background
+    lv_obj_set_style_bg_color(gearFadeL_, Col(t.bg), 0);
+    lv_obj_set_style_bg_color(gearFadeR_, Col(t.bg), 0);
+    lv_obj_set_style_bg_grad_color(gearFadeL_, Col(t.bg), 0);
+    lv_obj_set_style_bg_grad_color(gearFadeR_, Col(t.bg), 0);
+    // re-tint the currently shown gear item
+    if (lastGearIdx_ >= 0) {
+        for (int i = 0; i < 4; ++i) {
+            lv_obj_set_style_text_color(gearItems_[i],
+                Col(i == lastGearIdx_ ? t.gearActive : t.gearDim), 0);
+        }
+    }
+    lastTheme_ = day ? 1 : 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -314,6 +367,10 @@ void ClusterScreen::Create(lv_obj_t* parent) {
 
 void ClusterScreen::Update(const VehicleState& s) {
     char buf[64];
+
+    // --- Theme (white in daylight, dark otherwise / when unknown) ---
+    int wantTheme = (s.daylightValid && s.daylight) ? 1 : 0;
+    if (wantTheme != lastTheme_) ApplyTheme(wantTheme == 1);
 
     // --- Speed (absolute-centered, max 3 digits) ---
     if (s.speedValid) {
@@ -331,10 +388,10 @@ void ClusterScreen::Update(const VehicleState& s) {
         if (idx != lastGearIdx_) {
             // New current → bold + white; old current → regular + dim.
             lv_obj_set_style_text_font(gearItems_[idx], &pretendard_bold_48, 0);
-            lv_obj_set_style_text_color(gearItems_[idx], lv_color_white(), 0);
+            lv_obj_set_style_text_color(gearItems_[idx], Col(g_theme->gearActive), 0);
             if (lastGearIdx_ >= 0) {
                 lv_obj_set_style_text_font(gearItems_[lastGearIdx_], &pretendard_28, 0);
-                lv_obj_set_style_text_color(gearItems_[lastGearIdx_], Col(0x4A4A4A), 0);
+                lv_obj_set_style_text_color(gearItems_[lastGearIdx_], Col(g_theme->gearDim), 0);
             }
             if (lastGearIdx_ < 0) {
                 lv_obj_set_x(gearRow_, GearRowTargetX(idx));   // first show, no animation

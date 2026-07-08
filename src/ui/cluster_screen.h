@@ -23,6 +23,10 @@ public:
     void Update(const VehicleState& state);
 
 private:
+    void ApplyTheme(bool day);
+    lv_obj_t* scr_ = nullptr;
+    int lastTheme_ = -1;   // -1 none, 0 dark, 1 white
+
     // --- Center: speed / units / AP set-speed ---
     lv_obj_t* speedLabel_    = nullptr;
     lv_obj_t* unitLabel_     = nullptr;

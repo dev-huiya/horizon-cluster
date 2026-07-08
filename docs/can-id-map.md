@@ -124,6 +124,17 @@ Model 3 계기판(cluster)에서 사용하거나 사용할 예정인 CAN 신호�
 > `UI_Range`/`UI_idealRange`는 DBC상 **마일**. `VehicleStateBuilder`가 km로 변환해
 > `rangeKm`/`idealRangeKm`로 노출(원신호는 mi 보존). 배터리%는 `batterySoc`.
 
+### 2.6 화면 제어 (주야간 / 밝기 / on-off)
+
+| 상황 | 신호 (DBC) | CAN ID | 버스 | 비트 | 값 의미 |
+|------|-----------|--------|------|------|---------|
+| **주야간(테마)** | `UI_isSunUp` | `0x2D3` (723) | PT/Chassis | `25\|2` | 0=밤, 1=낮, 3=SNA |
+| 화면 밝기 | `UI_displayBrightnessLevel` | `0x273` (627) | VH | `32\|8` | ×0.5 % |
+| 화면 on/off | `UI_displayOn` | `0x00C` (12) | VH | `5\|1` | 0/1 |
+
+> `UI_isSunUp`가 **화이트(낮)/다크(밤) 테마 자동 전환**을 구동한다(→ `VehicleState.daylight`).
+> 밝기/on-off는 향후 화면 디밍·절전에 활용 가능.
+
 ## 3. 상황 → 신호 빠른 조회
 
 | 상황 | 주 신호 | CAN ID |

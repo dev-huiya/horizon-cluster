@@ -159,6 +159,10 @@ struct VehicleState {
     float idealRangeKm    = 0.0f;   // UI_idealRange (mi) → km
     float odometerKm      = 0.0f;   // UI_odometer
 
+    // --- Day/night (UI_isSunUp) — drives white/dark theme ---
+    bool daylight      = false;     // true=day (white theme), false=night (dark)
+    bool daylightValid = false;
+
     // --- Lights ---
     LightSwitchMode lightSwitch = LightSwitchMode::Off;
     bool lowBeam      = false;

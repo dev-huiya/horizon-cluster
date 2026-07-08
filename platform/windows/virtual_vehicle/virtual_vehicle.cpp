@@ -62,6 +62,11 @@ void VirtualVehicle::SetHazard(bool on) {
     vhCache_.DAS_hazardLightRequest = on ? 1u : 0u;
 }
 
+void VirtualVehicle::SetDaylight(bool day) {
+    std::lock_guard<std::mutex> lk(mutex_);
+    ptCache_.UI_isSunUp = day ? 1u : 0u;   // 1=day, 0=night
+}
+
 void VirtualVehicle::SetLightSwitch(LightSwitchMode m) {
     std::lock_guard<std::mutex> lk(mutex_);
     vhCache_.UI_lightSwitch = static_cast<uint8_t>(m);
@@ -97,6 +102,7 @@ void VirtualVehicle::EmitAll() {
     ptQ_.pushDropOldest(EncodePT_0x389(pt));
     ptQ_.pushDropOldest(EncodePT_0x3F8(pt));
     ptQ_.pushDropOldest(EncodePT_0x145(pt));
+    ptQ_.pushDropOldest(EncodePT_0x2D3(pt));
 
     // VH (Vehicle) bus
     vhQ_.pushDropOldest(EncodeVH_0x118(vh));
