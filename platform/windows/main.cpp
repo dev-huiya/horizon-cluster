@@ -68,6 +68,8 @@ int main(int /*argc*/, char** /*argv*/) {
     // make animations look choppy. The cluster texture scales to the window.
     SDL_Renderer* clusterRen = SDL_CreateRenderer(
         clusterWin, -1, SDL_RENDERER_ACCELERATED);
+    // Keep the 1424:280 aspect ratio on resize (letterbox instead of stretch).
+    SDL_RenderSetLogicalSize(clusterRen, kClusterW, kClusterH);
 
     // Mock window (ImGui)
     SDL_Window*   mockWin = SDL_CreateWindow(

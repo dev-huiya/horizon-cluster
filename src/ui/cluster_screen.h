@@ -71,7 +71,8 @@ private:
     lv_obj_t* rangeNumLabel_  = nullptr;
     lv_obj_t* rangeUnitLabel_ = nullptr;
     lv_obj_t* batteryBar_     = nullptr;
-    lv_obj_t* socLabel_       = nullptr;
+    lv_obj_t* socNum_         = nullptr;   // SOC number (centred on bar)
+    lv_obj_t* socUnit_        = nullptr;   // "%" beside it
 
     // Blinker animation
     bool     blinkPhase_   = false;

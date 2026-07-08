@@ -45,8 +45,7 @@ KOREAN = (
 FONTS = [
     ("pretendard_20",      "Pretendard-Regular.otf", 20, KOREAN),
     ("pretendard_28",      "Pretendard-Regular.otf", 28, KOREAN),
-    ("pretendard_48",      "Pretendard-Regular.otf", 48, ""),      # blinker arrows
-    ("pretendard_bold_28", "Pretendard-Bold.otf",    28, ""),      # gear (non-current)
+    ("pretendard_48",      "Pretendard-Regular.otf", 48, ""),      # blinker arrows / range / speed-limit reserve
     ("pretendard_bold_36", "Pretendard-Bold.otf",    36, ""),      # speed-limit / AP-max number
     ("pretendard_bold_48", "Pretendard-Bold.otf",    48, ""),      # gear (current)
     ("pretendard_bold_56", "Pretendard-Bold.otf",    56, ""),      # main speed number

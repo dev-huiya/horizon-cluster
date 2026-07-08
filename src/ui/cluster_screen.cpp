@@ -10,7 +10,6 @@ extern "C" {
     LV_FONT_DECLARE(pretendard_20);
     LV_FONT_DECLARE(pretendard_28);
     LV_FONT_DECLARE(pretendard_48);
-    LV_FONT_DECLARE(pretendard_bold_28);
     LV_FONT_DECLARE(pretendard_bold_36);
     LV_FONT_DECLARE(pretendard_bold_48);
     LV_FONT_DECLARE(pretendard_bold_56);
@@ -285,12 +284,13 @@ void ClusterScreen::Create(lv_obj_t* parent) {
     lv_obj_set_pos(fLbl, kBarX + kBarW - 12, kBarY + kBarH + 2);
     lv_label_set_text(fLbl, "F");
 
-    socLabel_ = lv_label_create(scr);
-    lv_obj_add_style(socLabel_, &stMed, 0);
-    lv_obj_set_width(socLabel_, 160);
-    lv_obj_set_style_text_align(socLabel_, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_pos(socLabel_, kBarX + kBarW / 2 - 80, kBarY + kBarH + 20);
-    lv_label_set_text(socLabel_, "-- %");
+    // SOC number centred on the bar centre, "%" baseline-aligned beside it.
+    socNum_ = lv_label_create(scr);
+    lv_obj_add_style(socNum_, &stMed, 0);
+    lv_label_set_text(socNum_, "--");
+    socUnit_ = lv_label_create(scr);
+    lv_obj_add_style(socUnit_, &stSmall, 0);
+    lv_label_set_text(socUnit_, "%");
 }
 
 // ---------------------------------------------------------------------------
@@ -316,7 +316,7 @@ void ClusterScreen::Update(const VehicleState& s) {
         for (int i = 0; i < 4; ++i) {
             bool cur = (i == idx);
             lv_obj_set_style_text_color(gearItems_[i], cur ? lv_color_white() : Col(0x4A4A4A), 0);
-            lv_obj_set_style_text_font(gearItems_[i], cur ? &pretendard_bold_48 : &pretendard_bold_28, 0);
+            lv_obj_set_style_text_font(gearItems_[i], cur ? &pretendard_bold_48 : &pretendard_28, 0);
         }
         if (idx != lastGearIdx_) {
             int target = GearRowTargetX(idx);
@@ -405,12 +405,16 @@ void ClusterScreen::Update(const VehicleState& s) {
     lv_obj_align_to(rangeUnitLabel_, rangeNumLabel_, LV_ALIGN_OUT_RIGHT_BOTTOM, 6, -15);
     if (s.batterySocValid) {
         lv_bar_set_value(batteryBar_, s.batterySoc, LV_ANIM_OFF);
-        snprintf(buf, sizeof(buf), "%d %%", s.batterySoc);
-        lv_label_set_text(socLabel_, buf);
+        snprintf(buf, sizeof(buf), "%d", s.batterySoc);
+        lv_label_set_text(socNum_, buf);
     } else {
         lv_bar_set_value(batteryBar_, 0, LV_ANIM_OFF);
-        lv_label_set_text(socLabel_, "-- %");
+        lv_label_set_text(socNum_, "--");
     }
+    // Centre the SOC number on the bar centre (x=1187); "%" baseline-aligned beside.
+    lv_obj_update_layout(socNum_);
+    lv_obj_set_pos(socNum_, 1187 - lv_obj_get_width(socNum_) / 2, 151);
+    lv_obj_align_to(socUnit_, socNum_, LV_ALIGN_OUT_RIGHT_BOTTOM, 4, -4);
 
     // --- Blinkers (500ms toggle) ---
     uint32_t now = NowMs();
