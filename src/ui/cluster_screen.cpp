@@ -10,6 +10,7 @@ extern "C" {
     LV_FONT_DECLARE(pretendard_20);
     LV_FONT_DECLARE(pretendard_28);
     LV_FONT_DECLARE(pretendard_48);
+    LV_FONT_DECLARE(pretendard_bold_24);
     LV_FONT_DECLARE(pretendard_bold_36);
     LV_FONT_DECLARE(pretendard_bold_48);
     LV_FONT_DECLARE(pretendard_bold_56);
@@ -210,6 +211,7 @@ void ClusterScreen::Create(lv_obj_t* parent) {
 
     apMaxLabel_ = lv_label_create(scr);
     lv_obj_add_style(apMaxLabel_, &stSmall, 0);
+    lv_obj_set_style_text_font(apMaxLabel_, &pretendard_bold_24, 0);   // bolder "최대"
     lv_obj_set_style_text_color(apMaxLabel_, Col(kBlue), 0);
     lv_obj_set_width(apMaxLabel_, 120);
     lv_obj_set_style_text_align(apMaxLabel_, LV_TEXT_ALIGN_CENTER, 0);
@@ -303,8 +305,8 @@ void ClusterScreen::Create(lv_obj_t* parent) {
         lv_obj_remove_style_all(div);
         lv_obj_set_size(div, 2, kBarH);
         lv_obj_set_pos(div, kBarX + (kBarW * i) / 5, kBarY);
-        lv_obj_set_style_bg_color(div, Col(0x111111), 0);
         lv_obj_set_style_bg_opa(div, LV_OPA_COVER, 0);
+        batDiv_[i - 1] = div;   // colour set by ApplyTheme (matches bg)
     }
     // E / F labels under the bar ends
     lv_obj_t* eLbl = lv_label_create(scr);
@@ -345,6 +347,8 @@ void ClusterScreen::ApplyTheme(bool day) {
     lv_obj_set_style_bg_color(scr_, Col(t.bg), LV_PART_MAIN);
     lv_obj_set_style_bg_color(batteryBar_, Col(t.batEmpty), LV_PART_MAIN);
     lv_obj_set_style_bg_color(batteryBar_, Col(t.batFull),  LV_PART_INDICATOR);
+    for (int i = 0; i < 4; ++i)
+        if (batDiv_[i]) lv_obj_set_style_bg_color(batDiv_[i], Col(t.bg), 0);  // dividers = bg
     lv_obj_set_style_text_color(apSpeedNum_, Col(t.textMain), 0);
     // gear-carousel edge fades blend into the (theme) background
     lv_obj_set_style_bg_color(gearFadeL_, Col(t.bg), 0);

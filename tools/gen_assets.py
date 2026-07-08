@@ -46,6 +46,7 @@ FONTS = [
     ("pretendard_20",      "Pretendard-Regular.otf", 20, KOREAN),
     ("pretendard_28",      "Pretendard-Regular.otf", 28, KOREAN),
     ("pretendard_48",      "Pretendard-Regular.otf", 48, ""),      # blinker arrows / range / speed-limit reserve
+    ("pretendard_bold_24", "Pretendard-Bold.otf",    24, KOREAN),  # "최대" (needs Korean)
     ("pretendard_bold_36", "Pretendard-Bold.otf",    36, ""),      # speed-limit / AP-max number
     ("pretendard_bold_48", "Pretendard-Bold.otf",    48, ""),      # gear (current)
     ("pretendard_bold_56", "Pretendard-Bold.otf",    56, ""),      # main speed number
