@@ -14,7 +14,7 @@ assets/
     telltale_*.png             # 경고등 원본 이미지 (48×48 RGBA)
 src/ui/generated/              # ← 변환 결과 (C). 커밋됨. 빌드는 이것만 씀.
     pretendard_20.c / _24.c / _28.c / _36.c / _62.c
-    pretendard_bold_29.c / _47.c / _48.c / _114.c
+    pretendard_bold_29.c / _30.c / _47.c / _48.c / _114.c
     telltale_*.c
 tools/
     gen_assets.py              # 폰트+아이콘 변환 파이프라인
@@ -32,7 +32,8 @@ tools/
   |--------|------|------|------|
   | `pretendard_bold_114` | Bold | 114 | **메인 속도 숫자** (56 × 1.35 × 1.5) |
   | `pretendard_bold_48` | Bold | 48 | 기어 (현재 선택, 굵게) |
-  | `pretendard_bold_47` | Bold | 47 | 제한속도 / AP 설정속도 숫자 (36 × 1.3) |
+  | `pretendard_bold_47` | Bold | 47 | 제한속도(2자리) / AP 설정속도 숫자 (36 × 1.3) |
+  | `pretendard_bold_30` | Bold | 30 | 제한속도(3자리: 100/110/120) — 표지판 안에 맞도록 축소 |
   | `pretendard_bold_29` | Bold | 29 | "최대" 라벨 (24 × 1.2) |
   | `pretendard_62` | Regular | 62 | 주행가능거리 숫자 (48 × 1.3) |
   | `pretendard_36` | Regular | 36 | SOC(%) 숫자 (28 × 1.3) |
@@ -43,8 +44,22 @@ tools/
 - **점멸등 아이콘**은 별도 에셋을 만들지 않고, `lv_obj_set_style_transform_scale_x/y`로 런타임에
   1.5배(256 → 384) 확대한다. 픽셀 아트를 다시 생성하지 않는 대신 벡터처럼 확대되어 약간 흐려질 수
   있음(허용 범위). 피벗은 중앙(`LV_PCT(50)`)으로 맞춰 원래 위치에서 대칭 확대되게 한다.
-- **제한속도 표지판 원**(`limitRing_`/`limitInner_`)은 폰트가 아니라 LVGL 도형이므로, 숫자 폰트가
-  1.3배(36→47) 커진 것에 맞춰 지름도 92→120 / 66→86으로 같은 비율(1.3배) 확대했다.
+- **제한속도 표지판 원**(`limitRing_`/`limitInner_`)은 폰트가 아니라 LVGL 도형이며, 지름은
+  96(외곽) / 69(흰 안쪽)px — 처음 1.3배 확대(92→120/66→86) 후 "너무 크다"는 피드백으로 0.8배
+  축소한 결과다.
+- **제한속도 숫자**(`limitLabel_`)는 자릿수에 따라 폰트를 바꾼다: 2자리는 `pretendard_bold_47`
+  (기존 크기 유지), 3자리(100/110/120)는 `pretendard_bold_30`으로 축소해 69px 안쪽 원 안에
+  여유 있게 들어가도록 했다. AP 설정속도(`apSpeedNum_`)는 항상 2자리 폰트를 쓴다(자릿수 무관, 값
+  변경 대상 아님).
+- **숫자-단위 수직 정렬**: `lv_obj_align_to(..., LV_ALIGN_OUT_RIGHT_BOTTOM, ...)`로 단위 라벨을
+  숫자 옆에 붙일 때, 라벨의 "박스 하단"이 아니라 **폰트 베이스라인**을 기준으로 맞춘다. LVGL
+  폰트는 디센더(하강부) 공간을 박스 안에 항상 확보하므로, 박스 하단을 그대로 맞추면 숫자(디센더가
+  없음)보다 단위 텍스트가 아래로 처져 보인다. 각 폰트의 `.base_line`(생성된 `.c` 파일에 있는
+  값, "바닥에서 베이스라인까지 거리")을 이용해 `yofs = unitFont.base_line - numberFont.base_line`
+  로 오프셋을 계산했다 (거리 62pt/단위 20pt → -10, SOC 36pt/단위 20pt → -3).
+  같은 이유로 제한속도 숫자 자체도 원 중앙에 `lv_obj_center` 대신
+  `lv_obj_align(..., LV_ALIGN_CENTER, 0, -base_line/2)`로 살짝 위로 올려, 디센더 여백 때문에
+  아래로 치우쳐 보이지 않게 했다 (47pt: -5px, 30pt: -3px).
 
 ### 한글 글자 추가하기
 

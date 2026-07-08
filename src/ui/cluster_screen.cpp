@@ -1,6 +1,7 @@
 #include "cluster_screen.h"
 #include "formatters.h"
 #include <cstdio>
+#include <cstring>
 
 // ---------------------------------------------------------------------------
 // Generated assets (src/ui/generated/, from assets/ via tools/gen_assets.py).
@@ -14,6 +15,7 @@ extern "C" {
     LV_FONT_DECLARE(pretendard_62);
     LV_FONT_DECLARE(pretendard_bold_29);
     LV_FONT_DECLARE(pretendard_bold_47);
+    LV_FONT_DECLARE(pretendard_bold_30);
     LV_FONT_DECLARE(pretendard_bold_48);
     LV_FONT_DECLARE(pretendard_bold_114);
 
@@ -170,7 +172,7 @@ void ClusterScreen::Create(lv_obj_t* parent) {
     lv_obj_set_style_text_font(unitLabel_, &pretendard_24, 0);   // speed unit (20 * 1.2)
     lv_obj_set_width(unitLabel_, 192);    // 160 * 1.2
     lv_obj_set_style_text_align(unitLabel_, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(unitLabel_, LV_ALIGN_CENTER, 0, 40);   // just below the centred number (gap halved per feedback)
+    lv_obj_align(unitLabel_, LV_ALIGN_CENTER, 0, 50);   // just below the centred number (was overlapping at 40)
     lv_label_set_text(unitLabel_, "");
 
     // ---- LEFT: gear gallery (carousel, right of the icon columns) ----
@@ -249,23 +251,24 @@ void ClusterScreen::Create(lv_obj_t* parent) {
     lv_obj_set_style_transform_scale_y(blinkRight_, 384, 0);
 
     // ---- CENTER-RIGHT: road speed-limit sign (LVGL shapes) ----
-    // red disc + thin white outer outline. Sized 1.3x (120/92) to match the
-    // enlarged pretendard_bold_47 number, re-centered on the original spot.
+    // red disc + thin white outer outline. Was 120/92 (1.3x for the enlarged
+    // number); scaled back down 0.8x (96/69) per feedback that it looked too
+    // big, re-centered on the same spot (898, 140).
     limitRing_ = lv_obj_create(scr);
     lv_obj_remove_style_all(limitRing_);
-    lv_obj_set_size(limitRing_, 120, 120);
-    lv_obj_set_pos(limitRing_, 838, (kScreenH - 120) / 2);
+    lv_obj_set_size(limitRing_, 96, 96);
+    lv_obj_set_pos(limitRing_, 850, (kScreenH - 96) / 2);
     lv_obj_set_style_radius(limitRing_, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_color(limitRing_, Col(kRed), 0);
     lv_obj_set_style_bg_opa(limitRing_, LV_OPA_COVER, 0);
-    lv_obj_set_style_outline_width(limitRing_, 3, 0);            // thin white outer line
+    lv_obj_set_style_outline_width(limitRing_, 2, 0);            // thin white outer line
     lv_obj_set_style_outline_color(limitRing_, lv_color_white(), 0);
     lv_obj_set_style_outline_opa(limitRing_, LV_OPA_COVER, 0);
     lv_obj_set_style_outline_pad(limitRing_, 1, 0);
     // white inner disc (leaves a thick red ring)
     limitInner_ = lv_obj_create(limitRing_);
     lv_obj_remove_style_all(limitInner_);
-    lv_obj_set_size(limitInner_, 86, 86);
+    lv_obj_set_size(limitInner_, 69, 69);
     lv_obj_set_style_radius(limitInner_, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_color(limitInner_, lv_color_white(), 0);
     lv_obj_set_style_bg_opa(limitInner_, LV_OPA_COVER, 0);
@@ -403,15 +406,7 @@ void ClusterScreen::Update(const VehicleState& s) {
     int wantTheme = (s.daylightValid && s.daylight) ? 1 : 0;
     if (wantTheme != lastTheme_) ApplyTheme(wantTheme == 1);
 
-    // --- Blink phase (500ms toggle) — computed first so every telltale below
-    // (turn signals, ESC active, TPMS fault, ...) uses the same phase this frame ---
-    {
-        uint32_t now = NowMs();
-        if (now - lastBlinkMs_ >= kBlinkIntervalMs) {
-            blinkPhase_  = !blinkPhase_;
-            lastBlinkMs_ = now;
-        }
-    }
+    uint32_t now = NowMs();
 
     // --- Speed (absolute-centered, max 3 digits) ---
     if (s.speedValid) {
@@ -465,7 +460,15 @@ void ClusterScreen::Update(const VehicleState& s) {
     // --- Road speed limit sign ---
     if (s.speedLimitValid) {
         snprintf(buf, sizeof(buf), "%d", s.speedLimit);
+        bool threeDigit = strlen(buf) >= 3;
+        // 3-digit limits (100/110/120) get a smaller font so they don't
+        // crowd the sign; 2-digit limits keep the original, larger size.
+        lv_obj_set_style_text_font(limitLabel_, threeDigit ? &pretendard_bold_30 : &pretendard_bold_47, 0);
         lv_label_set_text(limitLabel_, buf);
+        // Re-center, nudged up by base_line/2 (47pt:10/2=5, 30pt:6/2=3) so the
+        // digit ink — which has no descender — looks vertically centered
+        // instead of the font's descender-padded box.
+        lv_obj_align(limitLabel_, LV_ALIGN_CENTER, 0, threeDigit ? -3 : -5);
         lv_obj_set_hidden(limitRing_, false);
     } else {
         lv_obj_set_hidden(limitRing_, true);
@@ -483,24 +486,30 @@ void ClusterScreen::Update(const VehicleState& s) {
     } else {
         SetTell(ttHighBeam_, false, kBlue);
     }
-    // Position lamp: parking-light switch position OR either beam on (lights imply position lamp).
-    SetTell(ttPosLamp_, s.lightSwitch == LightSwitchMode::Parking || s.lowBeam || s.highBeam, kGreen);
+    // Position lamp: light switch actively on (On/Parking) OR low beam on.
+    // High beam alone no longer implies the position lamp.
+    SetTell(ttPosLamp_, s.lightSwitch == LightSwitchMode::On ||
+                         s.lightSwitch == LightSwitchMode::Parking ||
+                         s.lowBeam, kGreen);
     SetTell(ttFogFront_, s.frontFogOn, kGreen);
     SetTell(ttFogRear_,  s.rearFogOn,  kAmber);
 
     // --- Left grid: col2 (warning) ---
     SetTell(ttBrake_, s.brakeFault, kRed);
     // ABS: solid amber = fault (priority); flashing green = actively braking (not a fault).
+    // Own blink timer so it always starts on the instant absActive goes true.
+    bool absPhase = absBlink_.Tick(!s.absFault && s.absActive, now, kBlinkIntervalMs);
     if (s.absFault) {
         SetTell(ttAbs_, true, kAmber);
     } else {
-        SetTellBlink(ttAbs_, s.absActive, kGreen, /*blink=*/true, blinkPhase_);
+        SetTellBlink(ttAbs_, s.absActive, kGreen, /*blink=*/true, absPhase);
     }
     // ESC: solid amber = fault; flashing amber = actively controlling (not a fault).
+    bool escPhase = escBlink_.Tick(!s.escFault && s.escActive, now, kBlinkIntervalMs);
     if (s.escFault) {
         SetTell(ttEsc_, true, kAmber);
     } else {
-        SetTellBlink(ttEsc_, s.escActive, kAmber, /*blink=*/true, blinkPhase_);
+        SetTellBlink(ttEsc_, s.escActive, kAmber, /*blink=*/true, escPhase);
     }
     SetTell(ttTc_, s.tractionControlOff, kAmber);
     // Park brake: fault stays in the left grid; engaged now lives in center-bottom.
@@ -513,8 +522,9 @@ void ClusterScreen::Update(const VehicleState& s) {
     SetTell(sfHold_, s.vehicleHold, kHold);
     SetTell(sfRegen_, s.regenLimited, kGreen);
     // TPMS: solid = pressure warning (soft=amber/hard=red); flashing red = sensor/system fault.
+    bool tpmsPhase = tpmsBlink_.Tick(s.tpmsFault, now, kBlinkIntervalMs);
     if (s.tpmsFault) {
-        SetTellBlink(sfTpms_, true, kRed, /*blink=*/true, blinkPhase_);
+        SetTellBlink(sfTpms_, true, kRed, /*blink=*/true, tpmsPhase);
     } else if (s.tpmsHard) {
         SetTell(sfTpms_, true, kRed);
     } else if (s.tpmsSoft) {
@@ -533,12 +543,14 @@ void ClusterScreen::Update(const VehicleState& s) {
     } else {
         lv_label_set_text(rangeNumLabel_, "--");
     }
-    // Centre the number on the battery-bar centre (x=1187); y raised from 64 to
-    // 50 to compensate for pretendard_62's taller line height (was pretendard_48).
-    // The unit sits 5px above the number's box-bottom (moved down 10px per feedback).
+    // Centre the number on the battery-bar centre (x=1187); y=65 (moved down
+    // 15px per feedback). The unit sits 5px above the number's box-bottom.
     lv_obj_update_layout(rangeNumLabel_);
-    lv_obj_set_pos(rangeNumLabel_, 1187 - lv_obj_get_width(rangeNumLabel_) / 2, 50);
-    lv_obj_align_to(rangeUnitLabel_, rangeNumLabel_, LV_ALIGN_OUT_RIGHT_BOTTOM, 6, -5);
+    lv_obj_set_pos(rangeNumLabel_, 1187 - lv_obj_get_width(rangeNumLabel_) / 2, 65);
+    // Baseline-align the unit to the number's glyph baseline (not the raw label
+    // box, which reserves extra descender space the digits never use):
+    // pretendard_62 base_line=14, pretendard_20 base_line=4 -> yofs = 4-14 = -10.
+    lv_obj_align_to(rangeUnitLabel_, rangeNumLabel_, LV_ALIGN_OUT_RIGHT_BOTTOM, 6, -10);
     if (s.batterySocValid) {
         lv_bar_set_value(batteryBar_, s.batterySoc, LV_ANIM_OFF);
         snprintf(buf, sizeof(buf), "%d", s.batterySoc);
@@ -550,11 +562,15 @@ void ClusterScreen::Update(const VehicleState& s) {
     // Centre the SOC number on the bar centre (x=1187); "%" baseline-aligned beside.
     lv_obj_update_layout(socNum_);
     lv_obj_set_pos(socNum_, 1187 - lv_obj_get_width(socNum_) / 2, 169);
-    lv_obj_align_to(socUnit_, socNum_, LV_ALIGN_OUT_RIGHT_BOTTOM, 4, -4);
+    // Baseline-align: pretendard_36 base_line=7, pretendard_20 base_line=4 -> yofs = 4-7 = -3.
+    lv_obj_align_to(socUnit_, socNum_, LV_ALIGN_OUT_RIGHT_BOTTOM, 4, -3);
 
-    // --- Turn signals / hazard (blinkPhase_ computed once, at the top of Update) ---
-    lv_obj_set_hidden(blinkLeft_,  !((s.leftBlink  || s.hazard) && blinkPhase_));
-    lv_obj_set_hidden(blinkRight_, !((s.rightBlink || s.hazard) && blinkPhase_));
+    // --- Turn signals / hazard — one shared timer so left/right/hazard always
+    // blink in perfect sync, but it only starts (in the ON phase) the moment
+    // any of them actually turns on.
+    bool turnPhase = turnSignalBlink_.Tick(s.leftBlink || s.rightBlink || s.hazard, now, kBlinkIntervalMs);
+    lv_obj_set_hidden(blinkLeft_,  !((s.leftBlink  || s.hazard) && turnPhase));
+    lv_obj_set_hidden(blinkRight_, !((s.rightBlink || s.hazard) && turnPhase));
 
     // --- Console diagnostics (~1s) ---
     if (++dbgUpdateCount_ % 60 == 1) {

@@ -17,6 +17,23 @@
 //   Telltale icons are A8 silhouettes tinted via LVGL recolor.
 // ---------------------------------------------------------------------------
 
+// Independent blink-phase timer. Starts ticking (in the ON phase) the instant
+// `cond` transitions from false to true, instead of syncing to a shared
+// always-running clock — that's what caused newly-activated signals to
+// occasionally flash briefly or appear "off" for a moment (whatever phase the
+// shared clock happened to be in). When `cond` is false the timer is idle
+// (no background ticking), so every activation starts from a clean, visible
+// "on" beat.
+struct BlinkTimer {
+    bool     active_  = false;
+    uint32_t startMs_ = 0;
+    bool Tick(bool cond, uint32_t nowMs, uint32_t intervalMs) {
+        if (!cond) { active_ = false; return false; }
+        if (!active_) { active_ = true; startMs_ = nowMs; }
+        return ((nowMs - startMs_) / intervalMs) % 2 == 0;
+    }
+};
+
 class ClusterScreen {
 public:
     void Create(lv_obj_t* parent = nullptr);
@@ -80,9 +97,14 @@ private:
     lv_obj_t* socNum_         = nullptr;   // SOC number (centred on bar)
     lv_obj_t* socUnit_        = nullptr;   // "%" beside it
 
-    // Blinker animation
-    bool     blinkPhase_   = false;
-    uint32_t lastBlinkMs_  = 0;
+    // Blink timing — each independent blinking signal gets its own timer (see
+    // BlinkTimer above) so they never fight over a shared phase clock. Turn
+    // signals (left/right/hazard) intentionally share ONE timer so they stay
+    // perfectly in sync with each other.
+    BlinkTimer turnSignalBlink_;   // left + right + hazard (shared, must stay in sync)
+    BlinkTimer absBlink_;
+    BlinkTimer escBlink_;
+    BlinkTimer tpmsBlink_;
     static constexpr uint32_t kBlinkIntervalMs = 500;
 
     uint32_t dbgUpdateCount_ = 0;
