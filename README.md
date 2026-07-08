@@ -1,4 +1,6 @@
-# Tesla Pleos slim display style Digital Cluster
+# Project Horizon
+
+Tesla digital instrument cluster for a Pleos-inspired slim display.
 
 ESP32-P4 기반 Pleos 슬림 클러스터 스타일 Tesla Model Y Juniper 디지털 계기판.
 
@@ -161,15 +163,21 @@ platform/
   windows/                   # SDL, ImGui, VirtualVehicle, scenarios
   esp32/                     # TWAI/MIPI/Touch stub, FreeRTOS tasks
 
+  ui/generated/              # 변환된 폰트/아이콘 C (커밋됨)
+
+assets/                      # 폰트 원본(Pretendard OTF) / 경고등 아이콘 PNG
+
 tools/
   dbc_codegen.py
+  gen_assets.py              # 폰트+아이콘 → src/ui/generated/
+  gen_placeholder_icons.py
   build_windows.ps1
   build_esp32.ps1
   build_all.ps1
 
 main/                        # ESP-IDF component (CMakeLists.txt)
 third_party/lvgl, imgui      # git submodule
-docs/                        # 마일스톤 / 아키텍처 문서
+docs/                        # 마일스톤 / 아키텍처 / CAN / UI 에셋 문서
 ```
 
 ---
