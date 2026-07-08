@@ -37,6 +37,7 @@ private:
     int     gearIndex_    = 0;   // 0=P,1=R,2=N,3=D
     int     apStateIndex_ = 0;
     int     lightIndex_   = 3;   // 0=Auto,1=On,2=Pos,3=Off
+    int     unitIndex_    = 0;   // 0=km, 1=mi
     bool    lowBeam_      = false;
     bool    highBeam_     = false;
     bool    autoHighBeam_ = false;

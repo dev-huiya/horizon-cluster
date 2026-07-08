@@ -245,7 +245,8 @@ VehicleState VehicleStateBuilder::Build(const SignalCacheSnapshot& s, uint32_t n
     }
     out.rangeValid = IsFresh(s.vh.UI_Range_ts, now_ms, TimeoutPolicy::kBatteryMs);
     if (out.rangeValid) {
-        out.rangeKm = s.vh.UI_Range * kMiToKm;
+        out.rangeMi = static_cast<float>(s.vh.UI_Range);
+        out.rangeKm = out.rangeMi * kMiToKm;
     }
     if (IsFresh(s.vh.UI_idealRange_ts, now_ms, TimeoutPolicy::kBatteryMs)) {
         out.idealRangeKm = s.vh.UI_idealRange * kMiToKm;

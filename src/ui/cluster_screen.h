@@ -23,11 +23,19 @@ public:
     void Update(const VehicleState& state);
 
 private:
-    // --- Center: speed / units / gear / AP set-speed ---
+    // --- Center: speed / units / AP set-speed ---
     lv_obj_t* speedLabel_    = nullptr;
     lv_obj_t* unitLabel_     = nullptr;
-    lv_obj_t* gearLabel_     = nullptr;
-    lv_obj_t* apSpeedLabel_  = nullptr;   // AP max set-speed (center-left)
+    lv_obj_t* apSpeedNum_    = nullptr;   // AP max set-speed number (center-left)
+    lv_obj_t* apMaxLabel_    = nullptr;   // "최대" label under it (blue)
+
+    // --- Gear gallery (left area, animated carousel) ---
+    lv_obj_t* gearView_       = nullptr;  // clipping viewport
+    lv_obj_t* gearRow_        = nullptr;  // animated row of P/R/N/D
+    lv_obj_t* gearItems_[4]   = {};
+    lv_obj_t* gearFadeL_      = nullptr;
+    lv_obj_t* gearFadeR_      = nullptr;
+    int       lastGearIdx_    = -1;
 
     // --- Turn signals (center top corners) ---
     lv_obj_t* leftBlinkLabel_  = nullptr;

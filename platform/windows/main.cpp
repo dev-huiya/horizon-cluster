@@ -62,9 +62,12 @@ int main(int /*argc*/, char** /*argv*/) {
     SDL_Window*   clusterWin = SDL_CreateWindow(
         "Tesla Cluster — V1",
         SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-        kClusterW, kClusterH, SDL_WINDOW_SHOWN);
+        kClusterW, kClusterH, SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE);
+    // No vsync here: the mock renderer's vsync already paces the loop to ~60Hz.
+    // Two vsync-gated presents per iteration would halve the rate (~30fps) and
+    // make animations look choppy. The cluster texture scales to the window.
     SDL_Renderer* clusterRen = SDL_CreateRenderer(
-        clusterWin, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
+        clusterWin, -1, SDL_RENDERER_ACCELERATED);
 
     // Mock window (ImGui)
     SDL_Window*   mockWin = SDL_CreateWindow(

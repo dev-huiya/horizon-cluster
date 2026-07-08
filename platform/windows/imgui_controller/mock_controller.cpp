@@ -61,8 +61,12 @@ void MockController::Draw() {
 
 void MockController::DrawVehicleSection() {
     ImGui::TextUnformatted("Vehicle");
-    if (ImGui::SliderFloat("Speed (km/h)", &speedValue_, 0.0f, 250.0f)) {
+    if (ImGui::SliderFloat("Speed", &speedValue_, 0.0f, 250.0f)) {
         vv_.SetSpeed(speedValue_);
+    }
+    const char* kUnits[] = {"km", "mi"};
+    if (ImGui::Combo("Unit", &unitIndex_, kUnits, 2)) {
+        vv_.SetSpeedUnit(unitIndex_ == 0 ? SpeedUnit::Kmh : SpeedUnit::Mph);
     }
 
     ImGui::TextUnformatted("Gear:");

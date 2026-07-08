@@ -154,6 +154,7 @@ struct VehicleState {
     int   batterySoc      = 0;      // % (UI_SOC)
     bool  batterySocValid = false;
     float rangeKm         = 0.0f;   // UI_Range (mi) → km
+    float rangeMi         = 0.0f;   // UI_Range raw (mi) — used when unit is mph
     bool  rangeValid      = false;
     float idealRangeKm    = 0.0f;   // UI_idealRange (mi) → km
     float odometerKm      = 0.0f;   // UI_odometer

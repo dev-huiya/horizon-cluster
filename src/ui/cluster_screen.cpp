@@ -10,6 +10,9 @@ extern "C" {
     LV_FONT_DECLARE(pretendard_20);
     LV_FONT_DECLARE(pretendard_28);
     LV_FONT_DECLARE(pretendard_48);
+    LV_FONT_DECLARE(pretendard_bold_28);
+    LV_FONT_DECLARE(pretendard_bold_36);
+    LV_FONT_DECLARE(pretendard_bold_48);
     LV_FONT_DECLARE(pretendard_bold_56);
 
     LV_IMAGE_DECLARE(telltale_beam_low);
@@ -51,6 +54,14 @@ constexpr int kGridX0 = 10;    // col1 x
 constexpr int kGridX1 = 62;    // col2 x
 constexpr int kGridY[5] = {10, 62, 114, 166, 218};
 
+// Gear gallery (left area, right of the icon columns)
+constexpr int kGearViewX = 132, kGearViewY = 92, kGearViewW = 320, kGearViewH = 96;
+constexpr int kGearStep  = 56;   // spacing between P/R/N/D (narrowed by 1/3 from 84)
+int GearRowTargetX(int idx) { return kGearViewW / 2 - (idx * kGearStep + kGearStep / 2); }
+
+// lv_anim exec callback: slide the gear row horizontally.
+void GearAnimX(void* obj, int32_t v) { lv_obj_set_x(static_cast<lv_obj_t*>(obj), v); }
+
 uint32_t NowMs() { return lv_tick_get(); }
 
 lv_color_t Col(uint32_t hex) { return lv_color_hex(hex); }
@@ -91,39 +102,82 @@ void ClusterScreen::Create(lv_obj_t* parent) {
     lv_style_set_text_font(&stBig, &pretendard_48);
     lv_style_init(&stMed);   lv_style_set_text_color(&stMed, lv_color_white());
     lv_style_set_text_font(&stMed, &pretendard_28);
-    lv_style_init(&stSmall); lv_style_set_text_color(&stSmall, Col(0xAAAAAA));
+    lv_style_init(&stSmall); lv_style_set_text_color(&stSmall, Col(0xD8D8D8));
     lv_style_set_text_font(&stSmall, &pretendard_20);
     lv_style_init(&stGear);  lv_style_set_text_color(&stGear, lv_color_white());
     lv_style_set_text_font(&stGear, &pretendard_28);
+    // Speed-limit / AP-max number — bold, larger
+    static lv_style_t stLimit;
+    lv_style_init(&stLimit); lv_style_set_text_font(&stLimit, &pretendard_bold_36);
 
-    // ---- CENTER: speed (absolute screen center) ----
+    // ---- CENTER: speed (absolute screen center, vertical + horizontal) ----
     speedLabel_ = lv_label_create(scr);
     lv_obj_add_style(speedLabel_, &stSpeed, 0);
     lv_obj_set_width(speedLabel_, 320);
     lv_obj_set_style_text_align(speedLabel_, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_pos(speedLabel_, kCenterX - 160, 44);
+    lv_obj_align(speedLabel_, LV_ALIGN_CENTER, 0, -16);
     lv_label_set_text(speedLabel_, "--");
 
     unitLabel_ = lv_label_create(scr);
     lv_obj_add_style(unitLabel_, &stSmall, 0);
     lv_obj_set_width(unitLabel_, 160);
     lv_obj_set_style_text_align(unitLabel_, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_pos(unitLabel_, kCenterX - 80, 112);
+    lv_obj_align(unitLabel_, LV_ALIGN_CENTER, 0, 30);   // closer to the speed number
     lv_label_set_text(unitLabel_, "");
 
-    gearLabel_ = lv_label_create(scr);
-    lv_obj_add_style(gearLabel_, &stGear, 0);
-    lv_obj_set_width(gearLabel_, 120);
-    lv_obj_set_style_text_align(gearLabel_, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_pos(gearLabel_, kCenterX - 60, 148);
-    lv_label_set_text(gearLabel_, "--");
+    // ---- LEFT: gear gallery (carousel, right of the icon columns) ----
+    gearView_ = lv_obj_create(scr);
+    lv_obj_remove_style_all(gearView_);
+    lv_obj_set_pos(gearView_, kGearViewX, kGearViewY);
+    lv_obj_set_size(gearView_, kGearViewW, kGearViewH);
+    lv_obj_set_scrollbar_mode(gearView_, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_set_scroll_dir(gearView_, LV_DIR_NONE);
+    gearRow_ = lv_obj_create(gearView_);
+    lv_obj_remove_style_all(gearRow_);
+    lv_obj_set_size(gearRow_, kGearStep * 4, kGearViewH);
+    lv_obj_set_y(gearRow_, 0);
+    static const char* kGearGlyph[4] = {"P", "R", "N", "D"};
+    for (int i = 0; i < 4; ++i) {
+        gearItems_[i] = lv_label_create(gearRow_);
+        lv_obj_add_style(gearItems_[i], &stGear, 0);
+        lv_obj_set_width(gearItems_[i], kGearStep);
+        lv_obj_set_style_text_align(gearItems_[i], LV_TEXT_ALIGN_CENTER, 0);
+        lv_obj_align(gearItems_[i], LV_ALIGN_LEFT_MID, i * kGearStep, 0);
+        lv_label_set_text(gearItems_[i], kGearGlyph[i]);
+    }
+    // edge fade (transparent gradient) to give the gallery look
+    auto makeFade = [&](int x, bool leftToOpaque) {
+        lv_obj_t* f = lv_obj_create(gearView_);
+        lv_obj_remove_style_all(f);
+        lv_obj_set_pos(f, x, 0);
+        lv_obj_set_size(f, 64, kGearViewH);
+        lv_obj_set_style_bg_color(f, Col(0x111111), 0);
+        lv_obj_set_style_bg_grad_dir(f, LV_GRAD_DIR_HOR, 0);
+        lv_obj_set_style_bg_grad_color(f, Col(0x111111), 0);
+        lv_obj_set_style_bg_main_opa(f, (lv_opa_t)(leftToOpaque ? LV_OPA_COVER : LV_OPA_TRANSP), 0);
+        lv_obj_set_style_bg_grad_opa(f, (lv_opa_t)(leftToOpaque ? LV_OPA_TRANSP : LV_OPA_COVER), 0);
+        return f;
+    };
+    gearFadeL_ = makeFade(0, true);
+    gearFadeR_ = makeFade(kGearViewW - 64, false);
 
-    // AP set-speed (center-left, shown when AP active)
-    apSpeedLabel_ = lv_label_create(scr);
-    lv_obj_add_style(apSpeedLabel_, &stMed, 0);
-    lv_obj_set_style_text_color(apSpeedLabel_, Col(kBlue), 0);
-    lv_obj_set_pos(apSpeedLabel_, 486, 116);
-    lv_label_set_text(apSpeedLabel_, "");
+    // AP max set-speed (center-left, mirrors the speed-limit sign). Number in the
+    // same bold font as the limit; "최대" in blue underneath. Shown only when AP active.
+    apSpeedNum_ = lv_label_create(scr);
+    lv_obj_add_style(apSpeedNum_, &stLimit, 0);
+    lv_obj_set_style_text_color(apSpeedNum_, lv_color_white(), 0);
+    lv_obj_set_width(apSpeedNum_, 120);
+    lv_obj_set_style_text_align(apSpeedNum_, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_pos(apSpeedNum_, 524 - 60, 104);
+    lv_label_set_text(apSpeedNum_, "");
+
+    apMaxLabel_ = lv_label_create(scr);
+    lv_obj_add_style(apMaxLabel_, &stSmall, 0);
+    lv_obj_set_style_text_color(apMaxLabel_, Col(kBlue), 0);
+    lv_obj_set_width(apMaxLabel_, 120);
+    lv_obj_set_style_text_align(apMaxLabel_, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_pos(apMaxLabel_, 524 - 60, 150);
+    lv_label_set_text(apMaxLabel_, "");
 
     // Turn signals (center top corners)
     leftBlinkLabel_ = lv_label_create(scr);
@@ -142,8 +196,8 @@ void ClusterScreen::Create(lv_obj_t* parent) {
     // red disc + thin white outer outline
     limitRing_ = lv_obj_create(scr);
     lv_obj_remove_style_all(limitRing_);
-    lv_obj_set_size(limitRing_, 88, 88);
-    lv_obj_set_pos(limitRing_, 856, (kScreenH - 88) / 2);
+    lv_obj_set_size(limitRing_, 92, 92);
+    lv_obj_set_pos(limitRing_, 852, (kScreenH - 92) / 2);
     lv_obj_set_style_radius(limitRing_, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_color(limitRing_, Col(kRed), 0);
     lv_obj_set_style_bg_opa(limitRing_, LV_OPA_COVER, 0);
@@ -154,14 +208,14 @@ void ClusterScreen::Create(lv_obj_t* parent) {
     // white inner disc (leaves a thick red ring)
     limitInner_ = lv_obj_create(limitRing_);
     lv_obj_remove_style_all(limitInner_);
-    lv_obj_set_size(limitInner_, 62, 62);
+    lv_obj_set_size(limitInner_, 66, 66);
     lv_obj_set_style_radius(limitInner_, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_color(limitInner_, lv_color_white(), 0);
     lv_obj_set_style_bg_opa(limitInner_, LV_OPA_COVER, 0);
     lv_obj_center(limitInner_);
-    // number
+    // number — bold, larger
     limitLabel_ = lv_label_create(limitInner_);
-    lv_obj_add_style(limitLabel_, &stMed, 0);
+    lv_obj_add_style(limitLabel_, &stLimit, 0);
     lv_obj_set_style_text_color(limitLabel_, lv_color_black(), 0);
     lv_label_set_text(limitLabel_, "");
     lv_obj_center(limitLabel_);
@@ -191,42 +245,51 @@ void ClusterScreen::Create(lv_obj_t* parent) {
     sfTc_   = MakeIcon(scr, &telltale_traction_off,   sfX0 + 4 * sfStep, sfY);
 
     // ---- RIGHT: range / battery / SOC ----
+    // Range number + unit. Number is centred on the battery-bar centre each frame
+    // (see Update); unit is baseline-aligned to the right of the number.
     rangeNumLabel_ = lv_label_create(scr);
-    lv_obj_add_style(rangeNumLabel_, &stBig, 0);
-    lv_obj_set_width(rangeNumLabel_, 150);
-    lv_obj_set_style_text_align(rangeNumLabel_, LV_TEXT_ALIGN_RIGHT, 0);
-    lv_obj_set_pos(rangeNumLabel_, 1010, 40);
+    lv_obj_add_style(rangeNumLabel_, &stBig, 0);   // auto-width (shrinks to text)
     lv_label_set_text(rangeNumLabel_, "--");
 
     rangeUnitLabel_ = lv_label_create(scr);
     lv_obj_add_style(rangeUnitLabel_, &stSmall, 0);
-    lv_obj_set_pos(rangeUnitLabel_, 1168, 66);
     lv_label_set_text(rangeUnitLabel_, "km");
 
+    const int kBarX = 1010, kBarY = 116, kBarW = 354, kBarH = 15;
     batteryBar_ = lv_bar_create(scr);
-    lv_obj_set_size(batteryBar_, 354, 30);
-    lv_obj_set_pos(batteryBar_, 1010, 112);
+    lv_obj_set_size(batteryBar_, kBarW, kBarH);
+    lv_obj_set_pos(batteryBar_, kBarX, kBarY);
     lv_bar_set_range(batteryBar_, 0, 100);
-    lv_obj_set_style_bg_color(batteryBar_, Col(0x333333), LV_PART_MAIN);
-    lv_obj_set_style_bg_color(batteryBar_, Col(kGreen), LV_PART_INDICATOR);
-    lv_obj_set_style_radius(batteryBar_, 4, LV_PART_MAIN);
-    lv_obj_set_style_radius(batteryBar_, 4, LV_PART_INDICATOR);
+    lv_obj_set_style_bg_color(batteryBar_, Col(0x555555), LV_PART_MAIN);       // empty = grey
+    lv_obj_set_style_bg_opa(batteryBar_, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_bg_color(batteryBar_, lv_color_white(), LV_PART_INDICATOR); // full = white
+    lv_obj_set_style_radius(batteryBar_, 3, LV_PART_MAIN);
+    lv_obj_set_style_radius(batteryBar_, 3, LV_PART_INDICATOR);
     lv_bar_set_value(batteryBar_, 0, LV_ANIM_OFF);
-    // 20% dividers (4 vertical white lines on top of the bar)
+    // 20% dividers (4 vertical lines cutting the bar into fifths)
     for (int i = 1; i <= 4; ++i) {
         lv_obj_t* div = lv_obj_create(scr);
         lv_obj_remove_style_all(div);
-        lv_obj_set_size(div, 2, 30);
-        lv_obj_set_pos(div, 1010 + (354 * i) / 5, 112);
+        lv_obj_set_size(div, 2, kBarH);
+        lv_obj_set_pos(div, kBarX + (kBarW * i) / 5, kBarY);
         lv_obj_set_style_bg_color(div, Col(0x111111), 0);
         lv_obj_set_style_bg_opa(div, LV_OPA_COVER, 0);
     }
+    // E / F labels under the bar ends
+    lv_obj_t* eLbl = lv_label_create(scr);
+    lv_obj_add_style(eLbl, &stSmall, 0);
+    lv_obj_set_pos(eLbl, kBarX, kBarY + kBarH + 2);
+    lv_label_set_text(eLbl, "E");
+    lv_obj_t* fLbl = lv_label_create(scr);
+    lv_obj_add_style(fLbl, &stSmall, 0);
+    lv_obj_set_pos(fLbl, kBarX + kBarW - 12, kBarY + kBarH + 2);
+    lv_label_set_text(fLbl, "F");
 
     socLabel_ = lv_label_create(scr);
     lv_obj_add_style(socLabel_, &stMed, 0);
     lv_obj_set_width(socLabel_, 160);
     lv_obj_set_style_text_align(socLabel_, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_pos(socLabel_, 1010 + 177 - 80, 150);
+    lv_obj_set_pos(socLabel_, kBarX + kBarW / 2 - 80, kBarY + kBarH + 20);
     lv_label_set_text(socLabel_, "-- %");
 }
 
@@ -247,17 +310,41 @@ void ClusterScreen::Update(const VehicleState& s) {
         lv_label_set_text(unitLabel_, "");
     }
 
-    // --- Gear ---
-    lv_label_set_text(gearLabel_, s.gearValid ? GearStr(s.gear) : "--");
+    // --- Gear gallery (carousel with slide animation) ---
+    if (s.gearValid) {
+        int idx = static_cast<int>(s.gear);   // Park=0,R=1,N=2,D=3
+        for (int i = 0; i < 4; ++i) {
+            bool cur = (i == idx);
+            lv_obj_set_style_text_color(gearItems_[i], cur ? lv_color_white() : Col(0x4A4A4A), 0);
+            lv_obj_set_style_text_font(gearItems_[i], cur ? &pretendard_bold_48 : &pretendard_bold_28, 0);
+        }
+        if (idx != lastGearIdx_) {
+            int target = GearRowTargetX(idx);
+            if (lastGearIdx_ < 0) {
+                lv_obj_set_x(gearRow_, target);          // no animation on first show
+            } else {
+                lv_anim_t a; lv_anim_init(&a);
+                lv_anim_set_var(&a, gearRow_);
+                lv_anim_set_exec_cb(&a, GearAnimX);
+                lv_anim_set_values(&a, lv_obj_get_x(gearRow_), target);
+                lv_anim_set_duration(&a, 320);
+                lv_anim_set_path_cb(&a, lv_anim_path_ease_out);
+                lv_anim_start(&a);
+            }
+            lastGearIdx_ = idx;
+        }
+    }
 
-    // --- AP set-speed (center-left, only when AP engaged) ---
+    // --- AP max set-speed (center-left, only when AP engaged) ---
     if (s.apValid && s.setSpeedValid &&
         (s.apState == ApState::ActiveNominal || s.apState == ApState::ActiveRestricted ||
          s.apState == ApState::ActiveNavigate)) {
-        snprintf(buf, sizeof(buf), "AP %d", static_cast<int>(s.setSpeed + 0.5f));
-        lv_label_set_text(apSpeedLabel_, buf);
+        snprintf(buf, sizeof(buf), "%d", static_cast<int>(s.setSpeed + 0.5f));
+        lv_label_set_text(apSpeedNum_, buf);
+        lv_label_set_text(apMaxLabel_, "\xEC\xB5\x9C\xEB\x8C\x80");  // "최대" (UTF-8)
     } else {
-        lv_label_set_text(apSpeedLabel_, "");
+        lv_label_set_text(apSpeedNum_, "");
+        lv_label_set_text(apMaxLabel_, "");
     }
 
     // --- Road speed limit sign ---
@@ -301,19 +388,23 @@ void ClusterScreen::Update(const VehicleState& s) {
     SetTell(sfLdw_,  s.laneDeparture != LaneDepartureWarn::None, kAmber);
     SetTell(sfTc_,   s.tractionControlOff, kAmber);
 
-    // --- Right: range / battery / SOC ---
+    // --- Right: range (unit follows speed; mi→km applied only for km) ---
+    bool useMi = (s.speedUnit == SpeedUnit::Mph);
+    lv_label_set_text(rangeUnitLabel_, useMi ? "mi" : "km");
     if (s.rangeValid) {
-        snprintf(buf, sizeof(buf), "%d", static_cast<int>(s.rangeKm + 0.5f));
+        float r = useMi ? s.rangeMi : s.rangeKm;   // rangeKm already converted in builder
+        snprintf(buf, sizeof(buf), "%d", static_cast<int>(r + 0.5f));
         lv_label_set_text(rangeNumLabel_, buf);
     } else {
         lv_label_set_text(rangeNumLabel_, "--");
     }
+    // Centre the number on the battery-bar centre (x=1187). Both sit 10px lower;
+    // the unit is raised 15px so it lines up with the number's baseline (not its box).
+    lv_obj_update_layout(rangeNumLabel_);
+    lv_obj_set_pos(rangeNumLabel_, 1187 - lv_obj_get_width(rangeNumLabel_) / 2, 52);
+    lv_obj_align_to(rangeUnitLabel_, rangeNumLabel_, LV_ALIGN_OUT_RIGHT_BOTTOM, 6, -15);
     if (s.batterySocValid) {
         lv_bar_set_value(batteryBar_, s.batterySoc, LV_ANIM_OFF);
-        // low-battery color cue
-        lv_obj_set_style_bg_color(batteryBar_,
-            Col(s.batterySoc <= 15 ? kRed : (s.batterySoc <= 30 ? kAmber : kGreen)),
-            LV_PART_INDICATOR);
         snprintf(buf, sizeof(buf), "%d %%", s.batterySoc);
         lv_label_set_text(socLabel_, buf);
     } else {

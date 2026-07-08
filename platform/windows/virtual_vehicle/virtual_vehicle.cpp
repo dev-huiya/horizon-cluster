@@ -5,9 +5,10 @@ VirtualVehicle::VirtualVehicle(CanQueue<PtFrame, 128>& ptQ,
     : ptQ_(ptQ), vhQ_(vhQ)
 {
     // Sensible defaults
-    vhCache_.DI_gear             = 1;   // Park (0x118 is on the vehicle bus)
-    ptCache_.DAS_autopilotState  = 1;   // Unavailable
-    vhCache_.UI_lightSwitch      = 0;   // Auto
+    vhCache_.DI_gear               = 1;   // Park (0x118 is on the vehicle bus)
+    ptCache_.DAS_autopilotState    = 1;   // Unavailable
+    vhCache_.UI_lightSwitch        = 0;   // Auto
+    ptCache_.UI_mapSpeedLimitUnits = 1;   // KPH (default km)
 }
 
 // ---------------------------------------------------------------------------

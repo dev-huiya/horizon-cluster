@@ -16,7 +16,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageChops
 ROOT = Path(__file__).resolve().parent.parent
 OUT  = ROOT / "assets" / "icons"
 FONT = ROOT / "assets" / "fonts" / "Pretendard-Bold.otf"
-SIZE = 48  # px, square RGBA
+SIZE = 44  # px, square RGBA (~5.3mm on the 212ppi panel; comfortable at ~70cm)
 
 # (filename stem, short label). Color is applied at runtime via LVGL recolor.
 ICONS = [

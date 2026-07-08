@@ -38,14 +38,17 @@ KOREAN = (
     "후측방충돌차선이탈전방핸들오토파일럿설정속도제한"
     "하이빔로우빔자동주간주행등견인트레일러모드차량홀드"
     "회생제동전력출력제한타이어공기압점검안개방향지시등"
-    "기어주차중립후진준비경고오류없음켜짐꺼짐"
+    "기어주차중립후진준비경고오류없음켜짐꺼짐최대고"
 )
 
 # (out_name, otf_file, size, extra_symbols)
 FONTS = [
     ("pretendard_20",      "Pretendard-Regular.otf", 20, KOREAN),
     ("pretendard_28",      "Pretendard-Regular.otf", 28, KOREAN),
-    ("pretendard_48",      "Pretendard-Regular.otf", 48, ""),      # gear / blinker / AP
+    ("pretendard_48",      "Pretendard-Regular.otf", 48, ""),      # blinker arrows
+    ("pretendard_bold_28", "Pretendard-Bold.otf",    28, ""),      # gear (non-current)
+    ("pretendard_bold_36", "Pretendard-Bold.otf",    36, ""),      # speed-limit / AP-max number
+    ("pretendard_bold_48", "Pretendard-Bold.otf",    48, ""),      # gear (current)
     ("pretendard_bold_56", "Pretendard-Bold.otf",    56, ""),      # main speed number
 ]
 
