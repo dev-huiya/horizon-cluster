@@ -13,7 +13,7 @@ assets/
   icons/
     telltale_*.png             # 경고등 원본 이미지 (48×48 RGBA)
 src/ui/generated/              # ← 변환 결과 (C). 커밋됨. 빌드는 이것만 씀.
-    pretendard_20.c / _28.c / _48.c / pretendard_bold_56.c
+    pretendard_20.c / _28.c / _48.c / pretendard_bold_76.c
     telltale_*.c
 tools/
     gen_assets.py              # 폰트+아이콘 변환 파이프라인
@@ -29,7 +29,7 @@ tools/
 - 크기/굵기:
   | C 심볼 | 원본 | 크기 | 용도 |
   |--------|------|------|------|
-  | `pretendard_bold_56` | Bold | 56 | **메인 속도 숫자** (두껍게) |
+  | `pretendard_bold_76` | Bold | 76 | **메인 속도 숫자** (두껍게, 기본 56pt × 1.35) |
   | `pretendard_48` | Regular | 48 | 기어 / 방향지시 / AP |
   | `pretendard_28` | Regular | 28 | 중간 텍스트 |
   | `pretendard_20` | Regular | 20 | 작은 텍스트 |
@@ -56,28 +56,98 @@ tools/
   `python tools/gen_assets.py --icons` 재실행. 파일명(=C 심볼명)이 바뀌면
   `cluster_screen.cpp`의 extern 선언도 고쳐야 한다.
 
+### 아이콘별 설명
+
+현재는 전부 **플레이스홀더**(흰 사각형 실루엣 + 이니셜 라벨 펀치아웃, 방향지시등만 삼각형)다.
+실제 아트로 교체할 때 참고할 수 있도록 각 아이콘의 의미·조건·색을 정리한다. 색은 이미지에
+없고 `SetTell(obj, on, color)`가 런타임에 recolor로 입힌다 — 아래 "색"은 코드가 넣는 값.
+
+**하이빔 슬롯 (`telltale_beam_high`/`telltale_beam_auto` — 2개 중 1개만 표시, `Update()`에서 src 스왑)**
+
+로우빔은 전용 슬롯(`telltale_beam_low`, 좌측 col1-1)으로 분리되어 있어 하이빔과 동시에 표시될 수 있다.
+
+| 아이콘 | 의미 (켜지는 조건) | 색 |
+|---|---|---|
+| `telltale_beam_low` | 로우빔(하향등) 켜짐 (전용 슬롯, col1-1) | 초록 |
+| `telltale_beam_high` | 하이빔(상향등) **수동** 켜짐 (오토하이빔 꺼짐) | 파랑 |
+| `telltale_beam_auto` | 오토하이빔 **활성 — 하이빔 켜짐** | 파랑 |
+| `telltale_beam_auto` | 오토하이빔 **대기 — 하이빔 보류** (같은 이미지, 색만 다름) | `#9B9B9B` (회색) |
+
+> `telltale_beam_auto_standby`는 제거됨. 대기 상태는 `telltale_beam_auto` 이미지에 회색(`#9B9B9B`) recolor로 구분.
+
+**좌측 그리드 col1 — 조명**
+
+| 아이콘 | 플레이스홀더 | 의미 | 색 |
+|---|---|---|---|
+| `telltale_beam_low` | — | 로우빔(하향등) 켜짐 | 초록 |
+| `telltale_beam_high`/`telltale_beam_auto` | — | 하이빔(상향등) — 위 "하이빔 슬롯" 참고 | 파랑 · 회색(대기) |
+| `telltale_position_lamp` | `PRK` | 주차등/차폭등 — 라이트 스위치=PARKING **또는** 로우/하이빔 켜짐 | 초록 |
+| `telltale_fog_front` | `FOGF` | 전면 안개등 켜짐 (좌/우 중 하나라도 ON) | 초록 (ISO 관례) |
+| `telltale_fog_rear` | `FOGR` | 후면 안개등 켜짐 | 주황 (ISO 관례) |
+
+**좌측 그리드 col2 — 경고**
+
+| 아이콘 | 플레이스홀더 | 의미 | 색 |
+|---|---|---|---|
+| `telltale_brake` | `BRK` | 브레이크 경고 (EBD 고장 또는 브레이크액 부족) | 빨강 |
+| `telltale_abs` | `ABS` | ABS — **고장(상시, 우선)** / **작동 중(점멸)** | 주황 상시(고장) · 초록 점멸(작동) |
+| `telltale_esc` | `ESC` | 차체자세제어 — **능동 제어 중(점멸)** / 고장(상시) | 주황 점멸(능동) · 주황 상시(고장) |
+| `telltale_traction_off` | `TC` | 트랙션 컨트롤 꺼짐 / 슬립스타트 모드 | 주황 |
+| `telltale_park` | `P!` | 주차 브레이크 **작동 중** (별도 아이콘, 아래 참고) | 빨강 상시 |
+| `telltale_park_fault` | `PEF` | 주차 브레이크 **전기 계통 고장** (별도 아이콘, `telltale_park`과 같은 슬롯에서 src 스왑) | 주황 상시 |
+
+**중앙 하단 — 5종**
+
+| 아이콘 | 플레이스홀더 | 의미 | 색 |
+|---|---|---|---|
+| `telltale_seatbelt` | `BELT` | 안전벨트 미착용 (운전석 또는 동승석) | 빨강 |
+| `telltale_door_open` | `DOOR` | 도어/트렁크/프렁크 중 하나 이상 열림 | 빨강 |
+| `telltale_vehicle_hold` | `HOLD` | 차량 홀드(정차 중 브레이크 자동 유지) | `#88898B` |
+| `telltale_regen_limited` | `REGN` | 회생제동 제한 중(배터리 온도/충전 상태 등) | 초록 |
+| `telltale_tpms` | `TPMS` | 타이어 공기압 경고 — 낮음/심각(상시), **시스템 고장(점멸)** | 주황 상시(낮음) · 빨강 상시(심각) · 빨강 점멸(시스템 고장) |
+
+**방향지시등 (화면 상단, 중앙 좌우)**
+
+| 아이콘 | 모양 | 의미 | 색 |
+|---|---|---|---|
+| `telltale_turn_left` | 왼쪽 향 삼각형 화살표 | 좌측 방향지시등 (또는 비상등 동시 점멸) | 초록 |
+| `telltale_turn_right` | 오른쪽 향 삼각형 화살표 | 우측 방향지시등 (또는 비상등 동시 점멸) | 초록 |
+
+500ms 주기로 `blinkPhase_`와 함께 show/hide. `hazard`=true면 좌우 동시 점멸(방향지시등 상태 무관).
+
+**화면에서 제거됨 (아이콘 삭제, `VehicleState` 필드/디코드/빌더 매핑은 보존 — 추후 텔테일이 아닌 별도 기능으로 재구현 예정)**
+
+| 필드 | 과거 아이콘 | 비고 |
+|---|---|---|
+| `forwardCollisionWarn` | `telltale_fcw` (삭제됨) | FCW — 아이콘/에셋 삭제, 로직 보존 |
+| `laneDeparture` | `telltale_lane_departure` (삭제됨) | LDW — 아이콘/에셋 삭제, 로직 보존 |
+| `blindSpotLeft`/`blindSpotRight` | `telltale_blind_spot_l/r` (삭제됨) | 후측방 경고 — 아이콘/에셋 삭제, 로직 보존 |
+| `handsOn` | `telltale_hands_on` (삭제됨) | hands-on nag — 아이콘/에셋 삭제, 로직 보존 |
+
+**완전히 제거됨 (아이콘 + 기능 모두 삭제)**: 출력 제한(`telltale_power_limited`, `powerLimited` 필드, `BMS_powerLimitsState` 신호) — mock 컨트롤러 컨트롤까지 전부 삭제됨.
+
+(신호 상세는 [can-telltales.md](./can-telltales.md) 참고.)
+
 ### 레이아웃 & 아이콘 ↔ VehicleState 매핑
 
-3단 절대좌표 배치(474/476/474). 상세는 [`.sisyphus/plans/ui-redesign.md`](../.sisyphus/plans/ui-redesign.md).
-아이콘은 **고정 위치 + show/hide + recolor**(collapse 없음). `Update()`의 `SetTell(obj, on, color)`.
+3단 절대좌표 배치(474/476/474). 아이콘은 **고정 위치 + show/hide + recolor**(collapse 없음).
+`Update()`의 `SetTell(obj, on, color)` / `SetTellBlink(obj, on, color, blink, phase)`.
 
 **좌측 5×2 그리드**(x=10/62, y=10/62/114/166/218)
 | 위치 | 아이콘 | 조건 / 색 |
 |---|---|---|
-| col1-1 | vehicle_hold | vehicleHold / green |
-| col1-2 | **beam(공유)** | low/high/auto/standby 스왑, green·blue |
-| col1-3 | position_lamp | lightSwitch=PARKING / green |
-| col1-4 | regen_limited | regenLimited / amber |
-| col1-5 | power_limited | powerLimited / amber |
+| col1-1 | beam_low | lowBeam / green |
+| col1-2 | beam_high/beam_auto (공유 슬롯) | highBeam/autoHighBeam 조합, blue·grey |
+| col1-3 | position_lamp | lightSwitch=PARKING \|\| lowBeam \|\| highBeam / green |
+| col1-4 | fog_front | frontFogOn / green |
+| col1-5 | fog_rear | rearFogOn / amber |
 | col2-1 | brake | brakeFault / red |
-| col2-2 | abs | absFault / amber |
-| col2-3 | esc | escActive→amber · escFault→red |
-| col2-4 | park | parkBrakeOn→red · parkBrakeFault→amber |
-| col2-5 | tpms | tpmsHard→red · soft→amber |
+| col2-2 | abs | absFault→amber(우선) · absActive→green 점멸 |
+| col2-3 | esc | escFault→amber 상시 · escActive→amber 점멸 |
+| col2-4 | traction_off | tractionControlOff / amber |
+| col2-5 | park / park_fault (공유 슬롯) | parkBrakeOn→park(red) · parkBrakeFault→park_fault(amber) |
 
-**중앙 하단 안전 5**: seatbelt(red) · door_open(red) · fcw(red) · lane_departure(amber) · traction_off(amber)
-
-**별도 위치 예정(미배치)**: blind_spot_l/r, hands_on. **제외**: trailer.
+**중앙 하단 5**: seatbelt(red) · door_open(red) · vehicle_hold(`#88898B`) · regen_limited(green) · tpms(hard→red · soft→amber · fault→red 점멸)
 
 (신호 매핑 근거: [can-telltales.md](./can-telltales.md))
 

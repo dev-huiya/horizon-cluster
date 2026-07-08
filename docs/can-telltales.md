@@ -9,11 +9,16 @@
 
 > ✅ 아래 신호는 `tools/dbc_codegen.py` 매니페스트 + `VehicleStateBuilder`에 반영되어 **디코딩된다**.
 > `VehicleState`에 T1/T2 텔테일이 필드로 노출된다: `blindSpotLeft/Right`, `sideCollision`,
-> `forwardCollisionWarn`, `laneDeparture`, `handsOn`, `brakeFault`, `absFault`, `escActive`/`escFault`,
-> `parkBrakeOn`/`parkBrakeFault`, `tractionControlOff`, `tpmsSoft`/`tpmsHard`/`tpmsFault`,
-> `driverBeltUnbuckled`/`passengerBeltUnbuckled`, `doorOpen`/`trunkOpen`/`frunkOpen`, `autoHighBeam`,
-> `trailerMode`, `vehicleHold`, `regenLimited`, `powerLimited`, `setSpeed`/`accSpeedLimit`.
+> `forwardCollisionWarn`, `laneDeparture`, `handsOn`, `brakeFault`, `absFault`, `absActive`,
+> `escActive`/`escFault`, `parkBrakeOn`/`parkBrakeFault`, `tractionControlOff`,
+> `tpmsSoft`/`tpmsHard`/`tpmsFault`, `driverBeltUnbuckled`/`passengerBeltUnbuckled`,
+> `doorOpen`/`trunkOpen`/`frunkOpen`, `autoHighBeam`, `frontFogOn`, `rearFogOn`,
+> `trailerMode`, `vehicleHold`, `regenLimited`, `setSpeed`/`accSpeedLimit`.
 > (T3 및 DBC에 신호 없는 항목은 미노출 — 아래 표의 우선순위 참고.)
+>
+> ⚠️ `forwardCollisionWarn`/`laneDeparture`/`blindSpotLeft·Right`/`handsOn`은 필드·디코드·빌더 매핑은
+> 유지되지만 **클러스터 화면 텔테일에서는 제거**되었다(추후 별도 기능으로 재구현 예정).
+> `powerLimited`(`BMS_powerLimitsState`)는 필드·신호·아이콘 모두 **완전히 삭제**되었다.
 
 ---
 
@@ -49,11 +54,11 @@
 | **노랑 ABS 경고** | `ESP_absFaultLamp` | `0x145` | `17\|1` | 1=ON | T1 |
 | **노랑 브레이크 (일반 주의)** | `ESP_espFaultLamp` + `UI_a049_BrakeShiftRequired`(`0x123` `48\|1`) | `0x145` | `18\|1` | 1=ON | T2 |
 | 브레이크등(제동 중) | `ESP_brakeLamp` | `0x145` | `21\|1` | 1=ON | T3 |
-| **초록 ABS** | — | — | — | DBC에 직접 신호 없음 (오프로드/트레일러 ABS 모드 추정). 미수집 | T3 |
+| **초록 ABS 작동(점멸)** | `ESP_absBrakeEvent2` | `0x145` | `22\|2` | 0=미작동, 1=전후, 2=전, 3=후 (모두 작동으로 처리) | T1 |
 
 - **노란 브레이크**는 Model 3 DBC에 전용 램프 신호가 없다. `ESP_espFaultLamp`(솔리드)와
   `UI_a049_BrakeShiftRequired`를 조합해 근사 표시. 정확 매핑은 실차 검증 필요.
-- **초록 ABS**는 표준 텔테일이 아니라 특수 모드 표시라 DBC에 대응 신호가 없다.
+- **초록 ABS**: `absFault`(고장, 상시)가 우선하고, 고장이 없을 때만 `absActive`(작동, 점멸)를 표시한다.
 
 ## 주차 브레이크
 
@@ -99,22 +104,26 @@
 
 ---
 
-## 조명 (헤드라이트 / 하이빔 / 주차등)
+## 조명 (헤드라이트 / 하이빔 / 주차등 / 안개등)
 
 램프 상태: `VCFRONT_lighting` = `0x3F5` (1013). 오토하이빔 설정: `UI_vehicleControl` = `0x273` (627).
 하이빔 결정: `DAS_bodyControls` = `0x3E9` (1001). 라이트 스위치: `0x3B3` (947).
+후면 안개등: `VCRIGHT_lightStatus` = `0x3E3` (995).
 
 | 표시 | 조건 (신호) | ID | 우선순위 |
 |------|-------------|-----|:--:|
-| **주차등(차폭/테일/번호판)** | `UI_lightSwitch`=2(PARKING) 또는 `VCLEFT_tailLightStatus`=1 | `0x3B3` / `0x3E2`(994) | T2 |
+| **주차등/차폭등** | `UI_lightSwitch`=2(PARKING) **또는** 로우빔/하이빔 켜짐 | `0x3B3` / `0x3F5` | T2 |
 | **로우빔(초록)** | `VCFRONT_lowBeamLeftStatus`=1(ON) | `0x3F5` `28\|2` | T1 |
 | **하이빔 ON + 오토하이빔 OFF (파랑)** | `VCFRONT_highBeamLeftStatus`=1 **AND** `UI_autoHighBeamEnabled`=0 | `0x3F5` `32\|2` / `0x273` `41\|1` | T1 |
 | **오토하이빔 ON + 하이빔 ON** | `UI_autoHighBeamEnabled`=1 **AND** `DAS_highLowBeamDecision`=2(ON) | `0x273` / `0x3E9` `11\|2` | T2 |
 | **오토하이빔 ON + 하이빔 대기(빛 감지)** | `UI_autoHighBeamEnabled`=1 **AND** `DAS_highLowBeamDecision`=1(OFF) | `0x273` / `0x3E9` | T2 |
+| **전면 안개등(초록)** | `VCFRONT_fogLeftStatus`=1 **또는** `VCFRONT_fogRightStatus`=1 | `0x3F5` `40\|2` / `42\|2` | T2 |
+| **후면 안개등(주황)** | `VCRIGHT_rearFogLightStatus`=1 | `0x3E3` `8\|2` | T2 |
 | 주간주행등(DRL) | `VCFRONT_DRLLeftStatus`=1 | `0x3F5` `36\|2` | T3 |
 
 램프 값 공통: 0=OFF, 1=ON, 2=FAULT, 3=SNA. `DAS_highLowBeamDecision`: 0=미결정, 1=OFF, 2=ON, 3=SNA.
 `DAS_highLowBeamOffReason`(`0x3E9` `15\|3`)로 "빛 감지로 꺼짐" 사유 구분 가능.
+안개등 색은 ISO 2575 관례를 따름(전면=초록, 후면=주황).
 
 ---
 
@@ -142,7 +151,6 @@
 | **차량 홀드(브레이크 유지)** | `DI_vehicleHoldTelltaleOn` | `0x2B6` (694) | `10\|1` | 1=ON | T1 |
 | **회생 제동 제한** | `DI_regenLight` | `0x118` (280) | `26\|1` | 1=ON | T1 |
 | 회생 제한 사유 | `DI_limitRegenPower`/`DI_limitRegenTorque`/`DI_limitTCRegen` | `0x1D6` (470) | `7`/`11`/`13`\|1 | 1=제한 | T3 |
-| **전원(파워) 제한** | `BMS_powerLimitsState` | `0x252` (594) | `48\|1` | 1=제한 | T2 |
 | 시스템 파워 상한(kW) | `UI_systemPowerLimit` | `0x334` (820) | `0\|5` | ×20+20 kW | T3 |
 | 구동 시스템 상태 | `DI_systemState` | `0x118` (280) | `16\|3` | 0=불가,1=IDLE,2=STANDBY,3=FAULT,4=ABORT,5=ENABLE | T3 |
 | **청색 눈송이(추운 배터리)** | — | — | — | 전용 신호 없음. `CP_coldWeatherMode`(`0x264` `60\|1`), `UI_requestActiveBatteryHeating`, `DI_regenLight` 조합 파생 | T3 |
@@ -169,13 +177,17 @@
 ## 수집 우선순위 요약 (수집 실패 시 최소 세트 = T1)
 
 **T1 (핵심 — 반드시)**: hands-on nag, 좌/우 후측방, FCW, 빨강 브레이크(EBD/브레이크액), 노랑 ABS,
-빨강 주차브레이크, TPMS soft/hard/시스템고장, 운전석 벨트, 로우빔, 하이빔, ESC 점멸/고장,
+초록 ABS 작동, 빨강 주차브레이크, TPMS soft/hard/시스템고장, 운전석 벨트, 로우빔, 하이빔, ESC 점멸/고장,
 트랙션 OFF, 차량 홀드, 회생 제한, 도어/트렁크/프렁크 열림.
 
 **T2**: 측면충돌, LDW, 노랑 브레이크(근사), 주차브레이크 전기고장, TPMS 과압/온도, 동승석 벨트,
-주차등, 오토하이빔 상태, 트레일러 모드, 전원 제한.
+주차등, 오토하이빔 상태, 전면/후면 안개등, 트레일러 모드.
 
-**T3 / 미수집 (DBC에 직접 신호 없음)**: 초록 ABS, 에어백 SRS 램프, 청색 눈송이 — 파생/외부 소스 필요.
+**T3 / 미수집 (DBC에 직접 신호 없음)**: 에어백 SRS 램프, 청색 눈송이 — 파생/외부 소스 필요.
+
+> 참고: FCW/LDW/후측방 경고(블라인드스팟)/hands-on nag는 신호 자체는 계속 수집·디코딩되지만
+> **클러스터 화면 텔테일에는 더 이상 표시되지 않는다**(로직 보존, 추후 별도 기능 예정).
+> 전원(파워) 제한(`BMS_powerLimitsState`)은 수집/표시 모두 완전히 제외되었다.
 
 ---
 
@@ -185,9 +197,8 @@
 |----|--------|------|-------------|
 | `0x118` (280) | DriveSystemStatus | VH | 기어, EPB, 회생등, 트랙션모드, systemState |
 | `0x123` (291) | UI_alertMatrix1 | VH | 도어/트렁크, TPMS, 브레이크액, 주차고장, 슬립스타트, 뒷벨트 |
-| `0x145` (325) | ESP_status | CH | EBD/ABS/ESP 램프, 브레이크등 |
+| `0x145` (325) | ESP_status | CH | EBD/ABS(고장+작동)/ESP 램프, 브레이크등 |
 | `0x1D6` (470) | DI_limits | VH | 회생 제한 사유 |
-| `0x252` (594) | BMS_powerAvailable | VH | 파워 제한 |
 | `0x267` (615) | DI_vehicleEstimates | VH | 트레일러 감지 |
 | `0x273` (627) | UI_vehicleControl | VH | 오토하이빔 설정 |
 | `0x293` (659) | UI_chassisControl | VH | 트레일러 모드, 주차브레이크 요청 |
@@ -197,5 +208,6 @@
 | `0x3A1` (929) | VCFRONT_vehicleStatus | VH | 안전벨트 |
 | `0x3B3` (947) | UI_vehicleControl2 | VH | 라이트 스위치 |
 | `0x3E2` (994) | VCLEFT lighting | VH | 테일라이트 |
+| `0x3E3` (995) | VCRIGHT_lightStatus | VH | 후면 안개등 |
 | `0x3E9` (1001) | DAS_bodyControls | VH | 하이/로우빔 결정, 비상등 요청 |
-| `0x3F5` (1013) | VCFRONT_lighting | VH | 로우/하이빔, 방향지시등, DRL |
+| `0x3F5` (1013) | VCFRONT_lighting | VH | 로우/하이빔, 전면 안개등, 방향지시등, DRL |
