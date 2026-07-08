@@ -184,6 +184,7 @@ VehicleState VehicleStateBuilder::Build(const SignalCacheSnapshot& s, uint32_t n
         out.escActive = s.pt.ESP_espLampFlash == 1;
         out.escFault  = s.pt.ESP_espFaultLamp == 1;
         out.absFault  = s.pt.ESP_absFaultLamp == 1;
+        out.absActive = s.pt.ESP_absBrakeEvent2 != 0;
         // Red brake = EBD fault OR brake fluid low (fluid bit is on the VH alert matrix)
         out.brakeFault = (s.pt.ESP_ebdFaultLamp == 1) || (s.vh.UI_a031_BrakeFluidLow == 1);
     }
@@ -233,10 +234,6 @@ VehicleState VehicleStateBuilder::Build(const SignalCacheSnapshot& s, uint32_t n
         out.regenLimited = s.vh.DI_regenLight == 1
                            || s.vh.DI_limitRegenPower == 1 || s.vh.DI_limitRegenTorque == 1;
     }
-    if (IsFresh(s.vh.BMS_powerLimitsState_ts, now_ms, TimeoutPolicy::kTelltaleMs)) {
-        out.powerLimited = s.vh.BMS_powerLimitsState == 1;
-    }
-
     // --- Battery / range (UI_Range/idealRange are in miles → convert to km) ---
     constexpr float kMiToKm = 1.609344f;
     out.batterySocValid = IsFresh(s.vh.UI_SOC_ts, now_ms, TimeoutPolicy::kBatteryMs);
@@ -282,6 +279,12 @@ VehicleState VehicleStateBuilder::Build(const SignalCacheSnapshot& s, uint32_t n
     }
     if (IsFresh(s.vh.UI_autoHighBeamEnabled_ts, now_ms, TimeoutPolicy::kLightsMs)) {
         out.autoHighBeam = s.vh.UI_autoHighBeamEnabled == 1;
+    }
+    if (IsFresh(s.vh.VCFRONT_fogLeftStatus_ts, now_ms, TimeoutPolicy::kLightsMs)) {
+        out.frontFogOn = (s.vh.VCFRONT_fogLeftStatus == 1) || (s.vh.VCFRONT_fogRightStatus == 1);
+    }
+    if (IsFresh(s.vh.VCRIGHT_rearFogLightStatus_ts, now_ms, TimeoutPolicy::kLightsMs)) {
+        out.rearFogOn = s.vh.VCRIGHT_rearFogLightStatus == 1;
     }
 
     return out;

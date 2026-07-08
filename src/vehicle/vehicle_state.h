@@ -125,7 +125,8 @@ struct VehicleState {
 
     // --- Brake / stability telltales (hold-last) ---
     bool brakeFault         = false;  // red: EBD fault OR brake fluid low
-    bool absFault           = false;  // amber ABS
+    bool absFault           = false;  // amber ABS fault
+    bool absActive          = false;  // green flashing: ABS actively braking
     bool escActive          = false;  // ESC flashing = active control
     bool escFault           = false;  // ESC solid = fault
     bool parkBrakeOn        = false;  // red: park brake engaged
@@ -148,7 +149,6 @@ struct VehicleState {
     bool trailerMode  = false;
     bool vehicleHold  = false;
     bool regenLimited = false;
-    bool powerLimited = false;
 
     // --- Battery / range (right panel) ---
     int   batterySoc      = 0;      // % (UI_SOC)
@@ -168,6 +168,8 @@ struct VehicleState {
     bool lowBeam      = false;
     bool highBeam     = false;
     bool autoHighBeam = false;  // auto high beam enabled
+    bool frontFogOn   = false;  // front fog lamp(s) on
+    bool rearFogOn    = false;  // rear fog lamp on
 
     // --- Turn signals ---
     // Timeout → forced OFF (no Valid flag — frozen ON is worse than false OFF)
