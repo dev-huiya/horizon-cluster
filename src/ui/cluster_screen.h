@@ -51,25 +51,25 @@ private:
     lv_obj_t* limitLabel_  = nullptr;   // number
 
     // --- Left telltale grid (fixed positions, tinted at runtime) ---
-    // col1 (status)
-    lv_obj_t* ttHold_    = nullptr;
-    lv_obj_t* ttBeam_    = nullptr;   // shared: low/high/auto/auto-standby (src swap)
-    lv_obj_t* ttPosLamp_ = nullptr;
-    lv_obj_t* ttRegen_   = nullptr;
-    lv_obj_t* ttPower_   = nullptr;
+    // col1 (lighting)
+    lv_obj_t* ttLowBeam_  = nullptr;
+    lv_obj_t* ttHighBeam_ = nullptr;   // shared: high/auto/auto-standby (src swap)
+    lv_obj_t* ttPosLamp_  = nullptr;
+    lv_obj_t* ttFogFront_ = nullptr;
+    lv_obj_t* ttFogRear_  = nullptr;
     // col2 (warning)
-    lv_obj_t* ttBrake_   = nullptr;
-    lv_obj_t* ttAbs_     = nullptr;
-    lv_obj_t* ttEsc_     = nullptr;   // active/fault (color)
-    lv_obj_t* ttPark_    = nullptr;   // on/fault (color)
-    lv_obj_t* ttTpms_    = nullptr;
+    lv_obj_t* ttBrake_ = nullptr;
+    lv_obj_t* ttAbs_   = nullptr;   // fault (solid amber) / active (blink green)
+    lv_obj_t* ttEsc_   = nullptr;   // active/fault (color)
+    lv_obj_t* ttTc_    = nullptr;   // traction control off
+    lv_obj_t* ttPark_  = nullptr;   // on/fault (color)
 
     // --- Center-bottom safety icons (5) ---
     lv_obj_t* sfBelt_  = nullptr;
     lv_obj_t* sfDoor_  = nullptr;
-    lv_obj_t* sfFcw_   = nullptr;
-    lv_obj_t* sfLdw_   = nullptr;
-    lv_obj_t* sfTc_    = nullptr;
+    lv_obj_t* sfHold_  = nullptr;
+    lv_obj_t* sfRegen_ = nullptr;
+    lv_obj_t* sfTpms_  = nullptr;
 
     // --- Right: range / battery / SOC ---
     lv_obj_t* rangeNumLabel_  = nullptr;

@@ -13,25 +13,24 @@ extern "C" {
     LV_FONT_DECLARE(pretendard_bold_24);
     LV_FONT_DECLARE(pretendard_bold_36);
     LV_FONT_DECLARE(pretendard_bold_48);
-    LV_FONT_DECLARE(pretendard_bold_56);
+    LV_FONT_DECLARE(pretendard_bold_76);
 
     LV_IMAGE_DECLARE(telltale_beam_low);
     LV_IMAGE_DECLARE(telltale_beam_high);
     LV_IMAGE_DECLARE(telltale_beam_auto);
-    LV_IMAGE_DECLARE(telltale_beam_auto_standby);
     LV_IMAGE_DECLARE(telltale_position_lamp);
     LV_IMAGE_DECLARE(telltale_vehicle_hold);
     LV_IMAGE_DECLARE(telltale_regen_limited);
-    LV_IMAGE_DECLARE(telltale_power_limited);
+    LV_IMAGE_DECLARE(telltale_fog_front);
+    LV_IMAGE_DECLARE(telltale_fog_rear);
     LV_IMAGE_DECLARE(telltale_brake);
     LV_IMAGE_DECLARE(telltale_abs);
     LV_IMAGE_DECLARE(telltale_esc);
     LV_IMAGE_DECLARE(telltale_park);
+    LV_IMAGE_DECLARE(telltale_park_fault);
     LV_IMAGE_DECLARE(telltale_tpms);
     LV_IMAGE_DECLARE(telltale_seatbelt);
     LV_IMAGE_DECLARE(telltale_door_open);
-    LV_IMAGE_DECLARE(telltale_fcw);
-    LV_IMAGE_DECLARE(telltale_lane_departure);
     LV_IMAGE_DECLARE(telltale_traction_off);
     LV_IMAGE_DECLARE(telltale_turn_left);
     LV_IMAGE_DECLARE(telltale_turn_right);
@@ -46,6 +45,8 @@ constexpr uint32_t kRed   = 0xE0302A;
 constexpr uint32_t kAmber = 0xF09A1E;
 constexpr uint32_t kGreen = 0x2EB84C;
 constexpr uint32_t kBlue  = 0x2E7CE0;
+constexpr uint32_t kGrey  = 0x9B9B9B;  // auto high beam standby (waiting)
+constexpr uint32_t kHold  = 0x88898B;  // vehicle hold active
 
 // Theme tokens (bg + neutral text/gear/battery). Semantic warning colours
 // (red/amber/green/blue) and the speed-limit sign stay constant across themes.
@@ -113,6 +114,16 @@ void SetTell(lv_obj_t* o, bool on, uint32_t color) {
     lv_obj_set_hidden(o, !on);
 }
 
+// Show/hide + tint a telltale, optionally flashing in sync with `phase`
+// (same 500ms cadence as the turn signals). When `blink` is false this is
+// identical to SetTell().
+void SetTellBlink(lv_obj_t* o, bool on, uint32_t color, bool blink, bool phase) {
+    if (!o) return;
+    bool visible = on && (!blink || phase);
+    if (on) lv_obj_set_style_image_recolor(o, Col(color), 0);
+    lv_obj_set_hidden(o, !visible);
+}
+
 } // namespace
 
 // ---------------------------------------------------------------------------
@@ -127,7 +138,7 @@ void ClusterScreen::Create(lv_obj_t* parent) {
     // Shared text styles
     static lv_style_t stSpeed, stMed, stSmall, stGear, stBig;
     lv_style_init(&stSpeed); lv_style_set_text_color(&stSpeed, lv_color_white());
-    lv_style_set_text_font(&stSpeed, &pretendard_bold_56);
+    lv_style_set_text_font(&stSpeed, &pretendard_bold_76);   // 56 * 1.35
     lv_style_init(&stBig);   lv_style_set_text_color(&stBig, lv_color_white());
     lv_style_set_text_font(&stBig, &pretendard_48);
     lv_style_init(&stMed);   lv_style_set_text_color(&stMed, lv_color_white());
@@ -254,27 +265,28 @@ void ClusterScreen::Create(lv_obj_t* parent) {
     lv_obj_set_hidden(limitRing_, true);
 
     // ---- LEFT: 5x2 telltale grid (fixed positions) ----
-    // col1 (status)
-    ttHold_    = MakeIcon(scr, &telltale_vehicle_hold,  kGridX0, kGridY[0]);
-    ttBeam_    = MakeIcon(scr, &telltale_beam_low,      kGridX0, kGridY[1]);
-    ttPosLamp_ = MakeIcon(scr, &telltale_position_lamp, kGridX0, kGridY[2]);
-    ttRegen_   = MakeIcon(scr, &telltale_regen_limited, kGridX0, kGridY[3]);
-    ttPower_   = MakeIcon(scr, &telltale_power_limited, kGridX0, kGridY[4]);
-    // col2 (warning)
-    ttBrake_ = MakeIcon(scr, &telltale_brake, kGridX1, kGridY[0]);
-    ttAbs_   = MakeIcon(scr, &telltale_abs,   kGridX1, kGridY[1]);
-    ttEsc_   = MakeIcon(scr, &telltale_esc,   kGridX1, kGridY[2]);
-    ttPark_  = MakeIcon(scr, &telltale_park,  kGridX1, kGridY[3]);
-    ttTpms_  = MakeIcon(scr, &telltale_tpms,  kGridX1, kGridY[4]);
+    // col1 (lighting): low beam / high beam / position lamp / front fog / rear fog
+    ttLowBeam_  = MakeIcon(scr, &telltale_beam_low,      kGridX0, kGridY[0]);
+    ttHighBeam_ = MakeIcon(scr, &telltale_beam_high,     kGridX0, kGridY[1]);
+    ttPosLamp_  = MakeIcon(scr, &telltale_position_lamp, kGridX0, kGridY[2]);
+    ttFogFront_ = MakeIcon(scr, &telltale_fog_front,     kGridX0, kGridY[3]);
+    ttFogRear_  = MakeIcon(scr, &telltale_fog_rear,      kGridX0, kGridY[4]);
+    // col2 (warning): brake / abs / esc / traction off / EPB
+    ttBrake_ = MakeIcon(scr, &telltale_brake,         kGridX1, kGridY[0]);
+    ttAbs_   = MakeIcon(scr, &telltale_abs,           kGridX1, kGridY[1]);
+    ttEsc_   = MakeIcon(scr, &telltale_esc,           kGridX1, kGridY[2]);
+    ttTc_    = MakeIcon(scr, &telltale_traction_off,  kGridX1, kGridY[3]);
+    ttPark_  = MakeIcon(scr, &telltale_park,          kGridX1, kGridY[4]);
 
     // ---- CENTER-BOTTOM: safety icons (5, centered on screen center) ----
+    // seatbelt / door / hold / regen limited / TPMS
     const int sfStep = 54, sfY = 224;
     const int sfX0 = kCenterX - 2 * sfStep - 24;  // center the 5-wide row
-    sfBelt_ = MakeIcon(scr, &telltale_seatbelt,       sfX0 + 0 * sfStep, sfY);
-    sfDoor_ = MakeIcon(scr, &telltale_door_open,      sfX0 + 1 * sfStep, sfY);
-    sfFcw_  = MakeIcon(scr, &telltale_fcw,            sfX0 + 2 * sfStep, sfY);
-    sfLdw_  = MakeIcon(scr, &telltale_lane_departure, sfX0 + 3 * sfStep, sfY);
-    sfTc_   = MakeIcon(scr, &telltale_traction_off,   sfX0 + 4 * sfStep, sfY);
+    sfBelt_  = MakeIcon(scr, &telltale_seatbelt,       sfX0 + 0 * sfStep, sfY);
+    sfDoor_  = MakeIcon(scr, &telltale_door_open,      sfX0 + 1 * sfStep, sfY);
+    sfHold_  = MakeIcon(scr, &telltale_vehicle_hold,   sfX0 + 2 * sfStep, sfY);
+    sfRegen_ = MakeIcon(scr, &telltale_regen_limited,  sfX0 + 3 * sfStep, sfY);
+    sfTpms_  = MakeIcon(scr, &telltale_tpms,           sfX0 + 4 * sfStep, sfY);
 
     // ---- RIGHT: range / battery / SOC ----
     // Range number + unit. Number is centred on the battery-bar centre each frame
@@ -285,7 +297,7 @@ void ClusterScreen::Create(lv_obj_t* parent) {
 
     rangeUnitLabel_ = lv_label_create(scr);
     lv_obj_add_style(rangeUnitLabel_, &stSmall, 0);
-    lv_label_set_text(rangeUnitLabel_, "km");
+    lv_label_set_text(rangeUnitLabel_, "KM");
 
     // Bar vertically centred on the screen (y=140); range above, E/F + SOC below.
     const int kBarX = 1010, kBarY = 132, kBarW = 354, kBarH = 15;
@@ -376,6 +388,16 @@ void ClusterScreen::Update(const VehicleState& s) {
     int wantTheme = (s.daylightValid && s.daylight) ? 1 : 0;
     if (wantTheme != lastTheme_) ApplyTheme(wantTheme == 1);
 
+    // --- Blink phase (500ms toggle) — computed first so every telltale below
+    // (turn signals, ESC active, TPMS fault, ...) uses the same phase this frame ---
+    {
+        uint32_t now = NowMs();
+        if (now - lastBlinkMs_ >= kBlinkIntervalMs) {
+            blinkPhase_  = !blinkPhase_;
+            lastBlinkMs_ = now;
+        }
+    }
+
     // --- Speed (absolute-centered, max 3 digits) ---
     if (s.speedValid) {
         snprintf(buf, sizeof(buf), "%d", static_cast<int>(s.speed + 0.5f));
@@ -434,41 +456,68 @@ void ClusterScreen::Update(const VehicleState& s) {
         lv_obj_set_hidden(limitRing_, true);
     }
 
-    // --- Left grid: col1 (status) ---
-    SetTell(ttHold_,    s.vehicleHold,  kGreen);
-    // beam shared slot (one shape at a time)
+    // --- Left grid: col1 (lighting) ---
+    SetTell(ttLowBeam_, s.lowBeam, kGreen);
+    // high beam slot: manual high beam / auto-high-beam active (blue) / auto-high-beam standby (grey)
     if (s.highBeam && !s.autoHighBeam) {
-        lv_image_set_src(ttBeam_, &telltale_beam_high);          SetTell(ttBeam_, true, kBlue);
+        lv_image_set_src(ttHighBeam_, &telltale_beam_high);       SetTell(ttHighBeam_, true, kBlue);
     } else if (s.highBeam && s.autoHighBeam) {
-        lv_image_set_src(ttBeam_, &telltale_beam_auto);          SetTell(ttBeam_, true, kBlue);
+        lv_image_set_src(ttHighBeam_, &telltale_beam_auto);       SetTell(ttHighBeam_, true, kBlue);
     } else if (s.autoHighBeam) {
-        lv_image_set_src(ttBeam_, &telltale_beam_auto_standby);  SetTell(ttBeam_, true, kGreen);
-    } else if (s.lowBeam) {
-        lv_image_set_src(ttBeam_, &telltale_beam_low);           SetTell(ttBeam_, true, kGreen);
+        lv_image_set_src(ttHighBeam_, &telltale_beam_auto);       SetTell(ttHighBeam_, true, kGrey);
     } else {
-        SetTell(ttBeam_, false, kGreen);
+        SetTell(ttHighBeam_, false, kBlue);
     }
-    SetTell(ttPosLamp_, s.lightSwitch == LightSwitchMode::Parking, kGreen);
-    SetTell(ttRegen_,   s.regenLimited, kAmber);
-    SetTell(ttPower_,   s.powerLimited, kAmber);
+    // Position lamp: parking-light switch position OR either beam on (lights imply position lamp).
+    SetTell(ttPosLamp_, s.lightSwitch == LightSwitchMode::Parking || s.lowBeam || s.highBeam, kGreen);
+    SetTell(ttFogFront_, s.frontFogOn, kGreen);
+    SetTell(ttFogRear_,  s.rearFogOn,  kAmber);
 
     // --- Left grid: col2 (warning) ---
     SetTell(ttBrake_, s.brakeFault, kRed);
-    SetTell(ttAbs_,   s.absFault,   kAmber);
-    SetTell(ttEsc_,   s.escActive || s.escFault, s.escFault ? kRed : kAmber);
-    SetTell(ttPark_,  s.parkBrakeOn || s.parkBrakeFault, s.parkBrakeOn ? kRed : kAmber);
-    SetTell(ttTpms_,  s.tpmsSoft || s.tpmsHard || s.tpmsFault, s.tpmsHard ? kRed : kAmber);
+    // ABS: solid amber = fault (priority); flashing green = actively braking (not a fault).
+    if (s.absFault) {
+        SetTell(ttAbs_, true, kAmber);
+    } else {
+        SetTellBlink(ttAbs_, s.absActive, kGreen, /*blink=*/true, blinkPhase_);
+    }
+    // ESC: solid amber = fault; flashing amber = actively controlling (not a fault).
+    if (s.escFault) {
+        SetTell(ttEsc_, true, kAmber);
+    } else {
+        SetTellBlink(ttEsc_, s.escActive, kAmber, /*blink=*/true, blinkPhase_);
+    }
+    SetTell(ttTc_, s.tractionControlOff, kAmber);
+    // Park brake: two distinct icons (shared slot, src swap) — engaged vs. electrical fault.
+    if (s.parkBrakeFault) {
+        lv_image_set_src(ttPark_, &telltale_park_fault);
+        SetTell(ttPark_, true, kAmber);
+    } else if (s.parkBrakeOn) {
+        lv_image_set_src(ttPark_, &telltale_park);
+        SetTell(ttPark_, true, kRed);
+    } else {
+        SetTell(ttPark_, false, kRed);
+    }
 
     // --- Center-bottom safety ---
     SetTell(sfBelt_, s.driverBeltUnbuckled || s.passengerBeltUnbuckled, kRed);
     SetTell(sfDoor_, s.doorOpen, kRed);
-    SetTell(sfFcw_,  s.forwardCollisionWarn, kRed);
-    SetTell(sfLdw_,  s.laneDeparture != LaneDepartureWarn::None, kAmber);
-    SetTell(sfTc_,   s.tractionControlOff, kAmber);
+    SetTell(sfHold_, s.vehicleHold, kHold);
+    SetTell(sfRegen_, s.regenLimited, kGreen);
+    // TPMS: solid = pressure warning (soft=amber/hard=red); flashing red = sensor/system fault.
+    if (s.tpmsFault) {
+        SetTellBlink(sfTpms_, true, kRed, /*blink=*/true, blinkPhase_);
+    } else if (s.tpmsHard) {
+        SetTell(sfTpms_, true, kRed);
+    } else if (s.tpmsSoft) {
+        SetTell(sfTpms_, true, kAmber);
+    } else {
+        SetTell(sfTpms_, false, kRed);
+    }
 
     // --- Right: range (unit follows speed; mi→km applied only for km) ---
     bool useMi = (s.speedUnit == SpeedUnit::Mph);
-    lv_label_set_text(rangeUnitLabel_, useMi ? "mi" : "km");
+    lv_label_set_text(rangeUnitLabel_, useMi ? "MI" : "KM");
     if (s.rangeValid) {
         float r = useMi ? s.rangeMi : s.rangeKm;   // rangeKm already converted in builder
         snprintf(buf, sizeof(buf), "%d", static_cast<int>(r + 0.5f));
@@ -494,13 +543,7 @@ void ClusterScreen::Update(const VehicleState& s) {
     lv_obj_set_pos(socNum_, 1187 - lv_obj_get_width(socNum_) / 2, 169);
     lv_obj_align_to(socUnit_, socNum_, LV_ALIGN_OUT_RIGHT_BOTTOM, 4, -4);
 
-    // --- Blinkers (500ms toggle) ---
-    uint32_t now = NowMs();
-    if (now - lastBlinkMs_ >= kBlinkIntervalMs) {
-        blinkPhase_  = !blinkPhase_;
-        lastBlinkMs_ = now;
-    }
-    // Hazard = both sides flash.
+    // --- Turn signals / hazard (blinkPhase_ computed once, at the top of Update) ---
     lv_obj_set_hidden(blinkLeft_,  !((s.leftBlink  || s.hazard) && blinkPhase_));
     lv_obj_set_hidden(blinkRight_, !((s.rightBlink || s.hazard) && blinkPhase_));
 
