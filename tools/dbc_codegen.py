@@ -66,6 +66,7 @@ V1_SIGNALS = {
         ("ESP_espFaultLamp",           0x145,   18,   1,  1.0,            0.0,  "uint8_t", "amber ESC solid=fault"),
         ("ESP_espLampFlash",           0x145,   20,   1,  1.0,            0.0,  "uint8_t", "ESC flashing=active"),
         ("ESP_brakeLamp",              0x145,   21,   1,  1.0,            0.0,  "uint8_t", "brake lamp on"),
+        ("ESP_absBrakeEvent2",         0x145,   22,   2,  1.0,            0.0,  "uint8_t", "ABS active: 0=not active,1=front+rear,2=front,3=rear"),
     ],
     "VH": [
         # --- 0x118 DriveSystemStatus (280) ---
@@ -93,6 +94,10 @@ V1_SIGNALS = {
         ("VCFRONT_turnSignalRightStatus", 0x3F5, 52,  2,  1.0,           0.0,  "uint8_t", "0=OFF,1=ON,2=FAULT,3=SNA"),
         ("VCFRONT_lowBeamLeftStatus",  0x3F5,   28,   2,  1.0,            0.0,  "uint8_t", "0=OFF,1=ON,2=FAULT,3=SNA"),
         ("VCFRONT_highBeamLeftStatus", 0x3F5,   32,   2,  1.0,            0.0,  "uint8_t", "0=OFF,1=ON,2=FAULT,3=SNA"),
+        ("VCFRONT_fogLeftStatus",      0x3F5,   40,   2,  1.0,            0.0,  "uint8_t", "0=OFF,1=ON,2=FAULT,3=SNA"),
+        ("VCFRONT_fogRightStatus",     0x3F5,   42,   2,  1.0,            0.0,  "uint8_t", "0=OFF,1=ON,2=FAULT,3=SNA"),
+        # --- 0x3E3 VCRIGHT_lightStatus (995) ---
+        ("VCRIGHT_rearFogLightStatus", 0x3E3,    8,   2,  1.0,            0.0,  "uint8_t", "0=OFF,1=ON,2=FAULT,3=SNA"),
         # --- 0x3B3 UI_vehicleControl2 (947) ---
         ("UI_lightSwitch",             0x3B3,    9,   3,  1.0,            0.0,  "uint8_t", "0=AUTO,1=ON,2=PARKING,3=OFF,4=SNA"),
         # --- 0x3A1 VCFRONT_vehicleStatus (929) ---
@@ -111,8 +116,6 @@ V1_SIGNALS = {
         # --- 0x1D6 DI_limits (470) ---
         ("DI_limitRegenPower",         0x1D6,    7,   1,  1.0,            0.0,  "uint8_t", "regen power limited"),
         ("DI_limitRegenTorque",        0x1D6,   11,   1,  1.0,            0.0,  "uint8_t", "regen torque limited"),
-        # --- 0x252 BMS_powerAvailable (594) ---
-        ("BMS_powerLimitsState",       0x252,   48,   1,  1.0,            0.0,  "uint8_t", "power limited"),
         # --- 0x334 UI_powertrainControl (820) ---
         ("UI_systemPowerLimit",        0x334,    0,   5,  20.0,          20.0,  "float",   "kW"),
         # --- 0x3E9 DAS_bodyControls (1001) ---
