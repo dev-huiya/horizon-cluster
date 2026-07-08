@@ -3,12 +3,18 @@
 #include "lvgl.h"
 
 // ---------------------------------------------------------------------------
-// ClusterScreen — the single LVGL screen for the 1424x280 landscape cluster.
+// ClusterScreen — single LVGL screen for the 1424x280 landscape cluster.
+//
+// 3-tier layout (widths 474 / 476 / 474, 10px inner padding):
+//   LEFT   (0..474)   : 5x2 fixed telltale icon grid (no collapse)
+//   CENTER (474..950) : speed (absolute screen-center x=712), km/h, turn signals,
+//                       AP set-speed (left), road speed-limit sign (right),
+//                       up to 5 safety icons (bottom)
+//   RIGHT  (950..1424): range (km), battery bar (20% dividers), SOC %
 //
 // Rules:
-//   Create() is called once during LVGL init.
-//   Update() is called every frame by LvglTask ONLY (Core1 / LVGL thread).
-//   No other code may call LVGL APIs or modify widget state.
+//   Create() once during LVGL init; Update() every frame by LvglTask only.
+//   Telltale icons are A8 silhouettes tinted via LVGL recolor.
 // ---------------------------------------------------------------------------
 
 class ClusterScreen {
@@ -17,32 +23,52 @@ public:
     void Update(const VehicleState& state);
 
 private:
-    // Left blinker
+    // --- Center: speed / units / gear / AP set-speed ---
+    lv_obj_t* speedLabel_    = nullptr;
+    lv_obj_t* unitLabel_     = nullptr;
+    lv_obj_t* gearLabel_     = nullptr;
+    lv_obj_t* apSpeedLabel_  = nullptr;   // AP max set-speed (center-left)
+
+    // --- Turn signals (center top corners) ---
     lv_obj_t* leftBlinkLabel_  = nullptr;
-
-    // Speed (large center)
-    lv_obj_t* speedLabel_      = nullptr;
-    lv_obj_t* unitLabel_       = nullptr;
-
-    // Right blinker
     lv_obj_t* rightBlinkLabel_ = nullptr;
 
-    // Gear + AP (middle row)
-    lv_obj_t* gearLabel_       = nullptr;
-    lv_obj_t* apLabel_         = nullptr;
+    // --- Road speed-limit sign (center-right, LVGL shapes) ---
+    lv_obj_t* limitRing_   = nullptr;   // red disc + thin white outer outline
+    lv_obj_t* limitInner_  = nullptr;   // white inner disc (leaves red ring)
+    lv_obj_t* limitLabel_  = nullptr;   // number
 
-    // Speed limit
-    lv_obj_t* limitLabel_      = nullptr;
+    // --- Left telltale grid (fixed positions, tinted at runtime) ---
+    // col1 (status)
+    lv_obj_t* ttHold_    = nullptr;
+    lv_obj_t* ttBeam_    = nullptr;   // shared: low/high/auto/auto-standby (src swap)
+    lv_obj_t* ttPosLamp_ = nullptr;
+    lv_obj_t* ttRegen_   = nullptr;
+    lv_obj_t* ttPower_   = nullptr;
+    // col2 (warning)
+    lv_obj_t* ttBrake_   = nullptr;
+    lv_obj_t* ttAbs_     = nullptr;
+    lv_obj_t* ttEsc_     = nullptr;   // active/fault (color)
+    lv_obj_t* ttPark_    = nullptr;   // on/fault (color)
+    lv_obj_t* ttTpms_    = nullptr;
 
-    // Lights row
-    lv_obj_t* lightLabel_      = nullptr;
+    // --- Center-bottom safety icons (5) ---
+    lv_obj_t* sfBelt_  = nullptr;
+    lv_obj_t* sfDoor_  = nullptr;
+    lv_obj_t* sfFcw_   = nullptr;
+    lv_obj_t* sfLdw_   = nullptr;
+    lv_obj_t* sfTc_    = nullptr;
 
-    // Blinker animation state
-    bool blinkPhase_ = false;
-    uint32_t lastBlinkMs_ = 0;
+    // --- Right: range / battery / SOC ---
+    lv_obj_t* rangeNumLabel_  = nullptr;
+    lv_obj_t* rangeUnitLabel_ = nullptr;
+    lv_obj_t* batteryBar_     = nullptr;
+    lv_obj_t* socLabel_       = nullptr;
+
+    // Blinker animation
+    bool     blinkPhase_   = false;
+    uint32_t lastBlinkMs_  = 0;
     static constexpr uint32_t kBlinkIntervalMs = 500;
 
-    // Debug overlay (bottom-left) — removed in production build
-    lv_obj_t* dbgLabel_ = nullptr;
-    uint32_t  dbgUpdateCount_ = 0;
+    uint32_t dbgUpdateCount_ = 0;
 };

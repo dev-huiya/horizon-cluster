@@ -1,5 +1,18 @@
 # Milestone V1.5 — White / Dark Theme
 
+## 진행 현황 (2026-07-08)
+
+**대부분 미착수** (현재 고정 Dark 테마). 단, 테마 확장을 위한 토대는 마련됨.
+
+- ☐ Theme system (`src/ui/theme/`) — 미착수. 색은 현재 `cluster_screen.cpp` 상단 상수(kRed 등)에 하드코딩.
+- ✅ Dark theme — 현재 기본 외관이 사실상 Dark(0x111111 배경).
+- ☐ White theme — 미착수.
+- ☐ 위젯의 theme 토큰 소비 — 미착수(색 하드코딩).
+- ☐ Mock Controller 테마 토글 — 미착수.
+- ✅ **틴트 가능 아이콘** — A8 단색 실루엣 + LVGL recolor로 **이미 충족**. 테마별 색 적용이 쉬움.
+
+→ 다음 단계: 색 상수를 `ClusterTheme` 토큰으로 추출하면 White/Dark 전환이 비교적 간단.
+
 ## 목표
 
 Cluster UI에 **White mode**와 **Dark mode** 테마를 추가한다.
