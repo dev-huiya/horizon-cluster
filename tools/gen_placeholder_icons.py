@@ -24,28 +24,24 @@ ICONS = [
     ("telltale_beam_low",          "LO"),
     ("telltale_beam_high",         "HI"),
     ("telltale_beam_auto",         "AHB"),
-    ("telltale_beam_auto_standby", "AHS"),
-    # left col1 (status)
+    # telltale_beam_auto_standby removed — standby reuses telltale_beam_auto with grey tint
+    # left col1 (status / lighting)
     ("telltale_position_lamp",     "PRK"),
     ("telltale_vehicle_hold",      "HOLD"),
     ("telltale_regen_limited",     "REGN"),
-    ("telltale_power_limited",     "PWR"),
+    ("telltale_fog_front",         "FOGF"),
+    ("telltale_fog_rear",          "FOGR"),
     # left col2 (warning)
     ("telltale_brake",             "BRK"),
     ("telltale_abs",               "ABS"),
     ("telltale_esc",               "ESC"),
-    ("telltale_park",              "P!"),
+    ("telltale_park",              "P!"),       # parking brake engaged (red)
+    ("telltale_park_fault",        "PEF"),      # parking brake electrical fault (amber)
     ("telltale_tpms",              "TPMS"),
     # center-bottom safety
     ("telltale_seatbelt",          "BELT"),
     ("telltale_door_open",         "DOOR"),
-    ("telltale_fcw",               "FCW"),
-    ("telltale_lane_departure",    "LDW"),
     ("telltale_traction_off",      "TC"),
-    # deferred / separate location
-    ("telltale_blind_spot_l",      "BSL"),
-    ("telltale_blind_spot_r",      "BSR"),
-    ("telltale_hands_on",          "HAND"),
     # turn-signal / hazard arrows (drawn as triangles, no label)
     ("telltale_turn_left",         ""),
     ("telltale_turn_right",        ""),
