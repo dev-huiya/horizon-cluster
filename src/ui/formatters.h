@@ -44,8 +44,8 @@ inline const char* LightSwitchStr(LightSwitchMode m) {
 
 inline const char* UnitStr(SpeedUnit u) {
     switch (u) {
-        case SpeedUnit::Kmh:     return "km/h";
-        case SpeedUnit::Mph:     return "mph";
+        case SpeedUnit::Kmh:     return "KM/H";
+        case SpeedUnit::Mph:     return "MPH";
         default:                 return "";
     }
 }

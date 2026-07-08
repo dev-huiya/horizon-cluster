@@ -1,7 +1,7 @@
 /*******************************************************************************
  * Size: 36 px
  * Bpp: 4
- * Opts: --font D:\WorkSpaces\70-tesla-cluster\assets\fonts\Pretendard-Bold.otf --size 36 --bpp 4 --format lvgl --no-compress --lv-include lvgl.h --range 0x20-0x7F -o D:\WorkSpaces\70-tesla-cluster\src\ui\generated\pretendard_bold_36.c
+ * Opts: --font F:\WorkSpaces\70-tesla-cluster\assets\fonts\Pretendard-Bold.otf --size 36 --bpp 4 --format lvgl --no-compress --lv-include lvgl.h --range 0x20-0x7F -o F:\WorkSpaces\70-tesla-cluster\src\ui\generated\pretendard_bold_36.c
  ******************************************************************************/
 
 #ifdef LV_LVGL_H_INCLUDE_SIMPLE

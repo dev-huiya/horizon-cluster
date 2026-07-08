@@ -49,7 +49,7 @@ FONTS = [
     ("pretendard_bold_24", "Pretendard-Bold.otf",    24, KOREAN),  # "최대" (needs Korean)
     ("pretendard_bold_36", "Pretendard-Bold.otf",    36, ""),      # speed-limit / AP-max number
     ("pretendard_bold_48", "Pretendard-Bold.otf",    48, ""),      # gear (current)
-    ("pretendard_bold_56", "Pretendard-Bold.otf",    56, ""),      # main speed number
+    ("pretendard_bold_76", "Pretendard-Bold.otf",    76, ""),      # main speed number (56 * 1.35)
 ]
 
 
