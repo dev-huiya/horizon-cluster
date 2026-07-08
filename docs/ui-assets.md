@@ -13,7 +13,8 @@ assets/
   icons/
     telltale_*.png             # 경고등 원본 이미지 (48×48 RGBA)
 src/ui/generated/              # ← 변환 결과 (C). 커밋됨. 빌드는 이것만 씀.
-    pretendard_20.c / _28.c / _48.c / pretendard_bold_76.c
+    pretendard_20.c / _24.c / _28.c / _36.c / _62.c
+    pretendard_bold_29.c / _47.c / _48.c / _114.c
     telltale_*.c
 tools/
     gen_assets.py              # 폰트+아이콘 변환 파이프라인
@@ -29,11 +30,21 @@ tools/
 - 크기/굵기:
   | C 심볼 | 원본 | 크기 | 용도 |
   |--------|------|------|------|
-  | `pretendard_bold_76` | Bold | 76 | **메인 속도 숫자** (두껍게, 기본 56pt × 1.35) |
-  | `pretendard_48` | Regular | 48 | 기어 / 방향지시 / AP |
-  | `pretendard_28` | Regular | 28 | 중간 텍스트 |
-  | `pretendard_20` | Regular | 20 | 작은 텍스트 |
-- 글리프: 라틴 `0x20-0x7F` + 한글 서브셋(현재 81자). Bold는 라틴만(숫자 표시용).
+  | `pretendard_bold_114` | Bold | 114 | **메인 속도 숫자** (56 × 1.35 × 1.5) |
+  | `pretendard_bold_48` | Bold | 48 | 기어 (현재 선택, 굵게) |
+  | `pretendard_bold_47` | Bold | 47 | 제한속도 / AP 설정속도 숫자 (36 × 1.3) |
+  | `pretendard_bold_29` | Bold | 29 | "최대" 라벨 (24 × 1.2) |
+  | `pretendard_62` | Regular | 62 | 주행가능거리 숫자 (48 × 1.3) |
+  | `pretendard_36` | Regular | 36 | SOC(%) 숫자 (28 × 1.3) |
+  | `pretendard_28` | Regular | 28 | 기어 (비선택, 흐리게) |
+  | `pretendard_24` | Regular | 24 | 속도 단위 KM/H·MPH (20 × 1.2) |
+  | `pretendard_20` | Regular | 20 | 거리/SOC 단위, E/F 등 작은 텍스트 |
+- 글리프: 라틴 `0x20-0x7F` + 한글 서브셋(현재 81자). Bold(숫자 전용)와 순수 라틴 폰트는 한글 미포함.
+- **점멸등 아이콘**은 별도 에셋을 만들지 않고, `lv_obj_set_style_transform_scale_x/y`로 런타임에
+  1.5배(256 → 384) 확대한다. 픽셀 아트를 다시 생성하지 않는 대신 벡터처럼 확대되어 약간 흐려질 수
+  있음(허용 범위). 피벗은 중앙(`LV_PCT(50)`)으로 맞춰 원래 위치에서 대칭 확대되게 한다.
+- **제한속도 표지판 원**(`limitRing_`/`limitInner_`)은 폰트가 아니라 LVGL 도형이므로, 숫자 폰트가
+  1.3배(36→47) 커진 것에 맞춰 지름도 92→120 / 66→86으로 같은 비율(1.3배) 확대했다.
 
 ### 한글 글자 추가하기
 

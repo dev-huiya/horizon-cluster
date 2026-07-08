@@ -8,12 +8,14 @@
 // ---------------------------------------------------------------------------
 extern "C" {
     LV_FONT_DECLARE(pretendard_20);
+    LV_FONT_DECLARE(pretendard_24);
     LV_FONT_DECLARE(pretendard_28);
-    LV_FONT_DECLARE(pretendard_48);
-    LV_FONT_DECLARE(pretendard_bold_24);
-    LV_FONT_DECLARE(pretendard_bold_36);
+    LV_FONT_DECLARE(pretendard_36);
+    LV_FONT_DECLARE(pretendard_62);
+    LV_FONT_DECLARE(pretendard_bold_29);
+    LV_FONT_DECLARE(pretendard_bold_47);
     LV_FONT_DECLARE(pretendard_bold_48);
-    LV_FONT_DECLARE(pretendard_bold_76);
+    LV_FONT_DECLARE(pretendard_bold_114);
 
     LV_IMAGE_DECLARE(telltale_beam_low);
     LV_IMAGE_DECLARE(telltale_beam_high);
@@ -138,18 +140,18 @@ void ClusterScreen::Create(lv_obj_t* parent) {
     // Shared text styles
     static lv_style_t stSpeed, stMed, stSmall, stGear, stBig;
     lv_style_init(&stSpeed); lv_style_set_text_color(&stSpeed, lv_color_white());
-    lv_style_set_text_font(&stSpeed, &pretendard_bold_76);   // 56 * 1.35
+    lv_style_set_text_font(&stSpeed, &pretendard_bold_114);  // 56 * 1.35 * 1.5
     lv_style_init(&stBig);   lv_style_set_text_color(&stBig, lv_color_white());
-    lv_style_set_text_font(&stBig, &pretendard_48);
+    lv_style_set_text_font(&stBig, &pretendard_62);          // range number (48 * 1.3)
     lv_style_init(&stMed);   lv_style_set_text_color(&stMed, lv_color_white());
-    lv_style_set_text_font(&stMed, &pretendard_28);
+    lv_style_set_text_font(&stMed, &pretendard_36);          // SOC number (28 * 1.3)
     lv_style_init(&stSmall); lv_style_set_text_color(&stSmall, Col(0xD8D8D8));
     lv_style_set_text_font(&stSmall, &pretendard_20);
     lv_style_init(&stGear);  lv_style_set_text_color(&stGear, lv_color_white());
     lv_style_set_text_font(&stGear, &pretendard_28);
-    // Speed-limit / AP-max number — bold, larger
+    // Speed-limit / AP-max number — bold, larger (36 * 1.3)
     static lv_style_t stLimit;
-    lv_style_init(&stLimit); lv_style_set_text_font(&stLimit, &pretendard_bold_36);
+    lv_style_init(&stLimit); lv_style_set_text_font(&stLimit, &pretendard_bold_47);
 
     // Expose shared styles so ApplyTheme() can retint them.
     g_stSpeed = &stSpeed; g_stBig = &stBig; g_stMed = &stMed;
@@ -158,16 +160,17 @@ void ClusterScreen::Create(lv_obj_t* parent) {
     // ---- CENTER: speed (absolute screen center, vertical + horizontal) ----
     speedLabel_ = lv_label_create(scr);
     lv_obj_add_style(speedLabel_, &stSpeed, 0);
-    lv_obj_set_width(speedLabel_, 320);
+    lv_obj_set_width(speedLabel_, 480);   // 320 * 1.5 (matches pretendard_bold_114)
     lv_obj_set_style_text_align(speedLabel_, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align(speedLabel_, LV_ALIGN_CENTER, 0, 0);   // number at true screen centre
     lv_label_set_text(speedLabel_, "--");
 
     unitLabel_ = lv_label_create(scr);
     lv_obj_add_style(unitLabel_, &stSmall, 0);
-    lv_obj_set_width(unitLabel_, 160);
+    lv_obj_set_style_text_font(unitLabel_, &pretendard_24, 0);   // speed unit (20 * 1.2)
+    lv_obj_set_width(unitLabel_, 192);    // 160 * 1.2
     lv_obj_set_style_text_align(unitLabel_, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(unitLabel_, LV_ALIGN_CENTER, 0, 44);   // just below the centred number
+    lv_obj_align(unitLabel_, LV_ALIGN_CENTER, 0, 64);   // just below the centred number (grew with pretendard_bold_114)
     lv_label_set_text(unitLabel_, "");
 
     // ---- LEFT: gear gallery (carousel, right of the icon columns) ----
@@ -222,36 +225,47 @@ void ClusterScreen::Create(lv_obj_t* parent) {
 
     apMaxLabel_ = lv_label_create(scr);
     lv_obj_add_style(apMaxLabel_, &stSmall, 0);
-    lv_obj_set_style_text_font(apMaxLabel_, &pretendard_bold_24, 0);   // bolder "최대"
+    lv_obj_set_style_text_font(apMaxLabel_, &pretendard_bold_29, 0);   // bolder "최대" (24 * 1.2)
     lv_obj_set_style_text_color(apMaxLabel_, Col(kBlue), 0);
     lv_obj_set_width(apMaxLabel_, 120);
     lv_obj_set_style_text_align(apMaxLabel_, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_pos(apMaxLabel_, 524 - 60, 150);
+    lv_obj_set_pos(apMaxLabel_, 524 - 60, 161);   // shifted down to clear the taller number above
     lv_label_set_text(apMaxLabel_, "");
 
-    // Turn signals (center top corners, image arrows tinted green)
+    // Turn signals (center top corners, image arrows tinted green).
+    // Scaled 1.5x via transform (icons themselves are not regenerated); pivot
+    // set to center so the enlarged arrow stays visually anchored in place.
     blinkLeft_  = MakeIcon(scr, &telltale_turn_left,  486, 14);
     lv_obj_set_style_image_recolor(blinkLeft_,  Col(kGreen), 0);
+    lv_obj_set_style_transform_pivot_x(blinkLeft_, LV_PCT(50), 0);
+    lv_obj_set_style_transform_pivot_y(blinkLeft_, LV_PCT(50), 0);
+    lv_obj_set_style_transform_scale_x(blinkLeft_, 384, 0);   // 256 * 1.5
+    lv_obj_set_style_transform_scale_y(blinkLeft_, 384, 0);
     blinkRight_ = MakeIcon(scr, &telltale_turn_right, 908, 14);
     lv_obj_set_style_image_recolor(blinkRight_, Col(kGreen), 0);
+    lv_obj_set_style_transform_pivot_x(blinkRight_, LV_PCT(50), 0);
+    lv_obj_set_style_transform_pivot_y(blinkRight_, LV_PCT(50), 0);
+    lv_obj_set_style_transform_scale_x(blinkRight_, 384, 0);  // 256 * 1.5
+    lv_obj_set_style_transform_scale_y(blinkRight_, 384, 0);
 
     // ---- CENTER-RIGHT: road speed-limit sign (LVGL shapes) ----
-    // red disc + thin white outer outline
+    // red disc + thin white outer outline. Sized 1.3x (120/92) to match the
+    // enlarged pretendard_bold_47 number, re-centered on the original spot.
     limitRing_ = lv_obj_create(scr);
     lv_obj_remove_style_all(limitRing_);
-    lv_obj_set_size(limitRing_, 92, 92);
-    lv_obj_set_pos(limitRing_, 852, (kScreenH - 92) / 2);
+    lv_obj_set_size(limitRing_, 120, 120);
+    lv_obj_set_pos(limitRing_, 838, (kScreenH - 120) / 2);
     lv_obj_set_style_radius(limitRing_, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_color(limitRing_, Col(kRed), 0);
     lv_obj_set_style_bg_opa(limitRing_, LV_OPA_COVER, 0);
-    lv_obj_set_style_outline_width(limitRing_, 2, 0);           // thin white outer line
+    lv_obj_set_style_outline_width(limitRing_, 3, 0);            // thin white outer line
     lv_obj_set_style_outline_color(limitRing_, lv_color_white(), 0);
     lv_obj_set_style_outline_opa(limitRing_, LV_OPA_COVER, 0);
     lv_obj_set_style_outline_pad(limitRing_, 1, 0);
     // white inner disc (leaves a thick red ring)
     limitInner_ = lv_obj_create(limitRing_);
     lv_obj_remove_style_all(limitInner_);
-    lv_obj_set_size(limitInner_, 66, 66);
+    lv_obj_set_size(limitInner_, 86, 86);
     lv_obj_set_style_radius(limitInner_, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_color(limitInner_, lv_color_white(), 0);
     lv_obj_set_style_bg_opa(limitInner_, LV_OPA_COVER, 0);
@@ -525,10 +539,11 @@ void ClusterScreen::Update(const VehicleState& s) {
     } else {
         lv_label_set_text(rangeNumLabel_, "--");
     }
-    // Centre the number on the battery-bar centre (x=1187). Both sit 10px lower;
-    // the unit is raised 15px so it lines up with the number's baseline (not its box).
+    // Centre the number on the battery-bar centre (x=1187); y raised from 64 to
+    // 50 to compensate for pretendard_62's taller line height (was pretendard_48).
+    // The unit is raised 15px so it lines up with the number's baseline (not its box).
     lv_obj_update_layout(rangeNumLabel_);
-    lv_obj_set_pos(rangeNumLabel_, 1187 - lv_obj_get_width(rangeNumLabel_) / 2, 64);
+    lv_obj_set_pos(rangeNumLabel_, 1187 - lv_obj_get_width(rangeNumLabel_) / 2, 50);
     lv_obj_align_to(rangeUnitLabel_, rangeNumLabel_, LV_ALIGN_OUT_RIGHT_BOTTOM, 6, -15);
     if (s.batterySocValid) {
         lv_bar_set_value(batteryBar_, s.batterySoc, LV_ANIM_OFF);

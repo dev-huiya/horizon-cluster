@@ -43,13 +43,15 @@ KOREAN = (
 
 # (out_name, otf_file, size, extra_symbols)
 FONTS = [
-    ("pretendard_20",      "Pretendard-Regular.otf", 20, KOREAN),
-    ("pretendard_28",      "Pretendard-Regular.otf", 28, KOREAN),
-    ("pretendard_48",      "Pretendard-Regular.otf", 48, ""),      # blinker arrows / range / speed-limit reserve
-    ("pretendard_bold_24", "Pretendard-Bold.otf",    24, KOREAN),  # "최대" (needs Korean)
-    ("pretendard_bold_36", "Pretendard-Bold.otf",    36, ""),      # speed-limit / AP-max number
-    ("pretendard_bold_48", "Pretendard-Bold.otf",    48, ""),      # gear (current)
-    ("pretendard_bold_76", "Pretendard-Bold.otf",    76, ""),      # main speed number (56 * 1.35)
+    ("pretendard_20",       "Pretendard-Regular.otf", 20,  KOREAN),  # range/SOC unit, E/F
+    ("pretendard_24",       "Pretendard-Regular.otf", 24,  KOREAN),  # speed unit KM/H·MPH (20 * 1.2)
+    ("pretendard_28",       "Pretendard-Regular.otf", 28,  KOREAN),  # gear (dim, non-current)
+    ("pretendard_36",       "Pretendard-Regular.otf", 36,  KOREAN),  # SOC number (28 * 1.3)
+    ("pretendard_62",       "Pretendard-Regular.otf", 62,  ""),      # range number (48 * 1.3)
+    ("pretendard_bold_29",  "Pretendard-Bold.otf",    29,  KOREAN),  # "최대" (24 * 1.2, needs Korean)
+    ("pretendard_bold_47",  "Pretendard-Bold.otf",    47,  ""),      # speed-limit / AP-max number (36 * 1.3)
+    ("pretendard_bold_48",  "Pretendard-Bold.otf",    48,  ""),      # gear (current)
+    ("pretendard_bold_114", "Pretendard-Bold.otf",    114, ""),      # main speed number (76 * 1.5)
 ]
 
 
