@@ -127,6 +127,10 @@ V1_SIGNALS = {
         ("UI_idealRange",              0x33A,   16,  10,  1.0,            0.0,  "uint16_t","ideal range (mi)"),
         # --- 0x3F3 UI_odometer (1011) ---
         ("UI_odometer",                0x3F3,    0,  24,  0.1,            0.0,  "float",   "odometer (km)"),
+        # --- 0x266 RearInverterPower (614) / 0x2E5 FrontInverterPower (741) ---
+        # 11-bit SIGNED raw (@1-); builder sign-extends then x0.5 = kW.
+        ("RearPower266",               0x266,    0,  11,  1.0,            0.0,  "uint16_t","rear motor power raw"),
+        ("FrontPower2E5",              0x2E5,    0,  11,  1.0,            0.0,  "uint16_t","front motor power raw"),
     ],
 }
 

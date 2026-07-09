@@ -29,6 +29,16 @@ int main()
     assert(fresh.apValid);
     assert(fresh.apState == ApState::ActiveNominal);
 
+    // Motor power: 11-bit signed sign-extension. -50 kW = signed -100 (0.5 kW/unit)
+    // = 0x79C as an 11-bit two's-complement raw.
+    snap.vh.RearPower266     = 0x79C;
+    snap.vh.RearPower266_ts  = now_ms;
+    snap.vh.FrontPower2E5    = 0;
+    snap.vh.FrontPower2E5_ts = now_ms;
+    VehicleState mp = builder.Build(snap, now_ms);
+    assert(mp.motorPowerValid);
+    assert(mp.motorPowerKw == -50.0f);   // negative → sign-extended correctly
+
     const uint32_t stale_ms = now_ms + TimeoutPolicy::kDrivingMs + 1;
     VehicleState stale = builder.Build(snap, stale_ms);
     assert(!stale.speedValid);

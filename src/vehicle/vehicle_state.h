@@ -163,6 +163,10 @@ struct VehicleState {
     bool daylight      = false;     // true=day (white theme), false=night (dark)
     bool daylightValid = false;
 
+    // --- Motor power (kW, signed: +drive / -regen) ---
+    float motorPowerKw      = 0.0f;   // RearPower266 + FrontPower2E5
+    bool  motorPowerValid   = false;
+
     // --- Lights ---
     LightSwitchMode lightSwitch = LightSwitchMode::Off;
     bool lowBeam      = false;

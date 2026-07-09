@@ -252,6 +252,20 @@ VehicleState VehicleStateBuilder::Build(const SignalCacheSnapshot& s, uint32_t n
         out.odometerKm = s.vh.UI_odometer;
     }
 
+    // Motor power — 11-bit signed raw → sign-extend → x0.5 kW, rear + front.
+    auto motorKw = [](uint16_t raw) {
+        int v = (raw & 0x400) ? static_cast<int>(raw) - 0x800 : static_cast<int>(raw);
+        return v * 0.5f;
+    };
+    out.motorPowerValid = IsFresh(s.vh.RearPower266_ts, now_ms, TimeoutPolicy::kDrivingMs) ||
+                          IsFresh(s.vh.FrontPower2E5_ts, now_ms, TimeoutPolicy::kDrivingMs);
+    if (out.motorPowerValid) {
+        float kw = 0.0f;
+        if (IsFresh(s.vh.RearPower266_ts,  now_ms, TimeoutPolicy::kDrivingMs)) kw += motorKw(s.vh.RearPower266);
+        if (IsFresh(s.vh.FrontPower2E5_ts, now_ms, TimeoutPolicy::kDrivingMs)) kw += motorKw(s.vh.FrontPower2E5);
+        out.motorPowerKw = kw;
+    }
+
     // Day/night (0=night, 1=day, 3=SNA)
     out.daylightValid = IsFresh(s.pt.UI_isSunUp_ts, now_ms, TimeoutPolicy::kBatteryMs)
                         && s.pt.UI_isSunUp != 3;
