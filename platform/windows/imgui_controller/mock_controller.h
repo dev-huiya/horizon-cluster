@@ -63,6 +63,8 @@ private:
     int     tpmsLevel_ = 0;   // 0=none,1=soft,2=hard,3=fault
     bool    tBelt_ = false, tDoor_ = false, tFcw_ = false, tLdw_ = false;
     bool    tRegen_ = false, tHold_ = false;
+    int     bsLeft_ = 0, bsRight_ = 0;   // blind spot 0=none,1=L1,2=L2
+    float   motorKw_ = 0.0f;             // motor power gauge
 
     std::vector<std::unique_ptr<ScenarioBase>> scenarios_;
 

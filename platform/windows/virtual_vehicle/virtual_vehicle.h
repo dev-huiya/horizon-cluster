@@ -44,6 +44,8 @@ VhFrame EncodeVH_0x3E9(const VHSignalCache& cache);  // high/low beam decision, 
 VhFrame EncodeVH_0x33A(const VHSignalCache& cache);  // SOC, range
 VhFrame EncodeVH_0x3F3(const VHSignalCache& cache);  // odometer
 VhFrame EncodeVH_0x3E3(const VHSignalCache& cache);  // rear fog light status
+VhFrame EncodeVH_0x266(const VHSignalCache& cache);  // rear motor power
+VhFrame EncodeVH_0x2E5(const VHSignalCache& cache);  // front motor power
 
 class VirtualVehicle {
 public:
@@ -60,6 +62,8 @@ public:
     void SetRightBlink(bool on);
     void SetHazard(bool on);
     void SetDaylight(bool day);   // UI_isSunUp (white/dark theme)
+    void SetBlindSpot(bool left, int level);   // 0=none,1=L1,2=L2
+    void SetMotorPower(float kw);              // signed: +drive / -regen
     void SetLightSwitch(LightSwitchMode m);
     void SetLowBeam(bool on);
     void SetHighBeam(bool on);

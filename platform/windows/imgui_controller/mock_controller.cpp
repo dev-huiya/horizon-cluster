@@ -157,6 +157,16 @@ void MockController::DrawTelltaleSection() {
     if (ImGui::Checkbox("Regen limited", &tRegen_)) vv_.SetRegenLimited(tRegen_);
     ImGui::SameLine();
     if (ImGui::Checkbox("Vehicle hold", &tHold_))   vv_.SetVehicleHold(tHold_);
+
+    ImGui::TextUnformatted("Blind spot:");
+    const char* kBs[] = {"none", "L1", "L2"};
+    if (ImGui::Combo("Left##bs",  &bsLeft_,  kBs, 3)) vv_.SetBlindSpot(true,  bsLeft_);
+    ImGui::SameLine();
+    if (ImGui::Combo("Right##bs", &bsRight_, kBs, 3)) vv_.SetBlindSpot(false, bsRight_);
+
+    if (ImGui::SliderFloat("Motor kW", &motorKw_, -250.0f, 250.0f, "%.0f")) {
+        vv_.SetMotorPower(motorKw_);
+    }
 }
 
 void MockController::DrawBlinkerSection() {

@@ -67,6 +67,22 @@ void VirtualVehicle::SetDaylight(bool day) {
     ptCache_.UI_isSunUp = day ? 1u : 0u;   // 1=day, 0=night
 }
 
+void VirtualVehicle::SetBlindSpot(bool left, int level) {
+    std::lock_guard<std::mutex> lk(mutex_);
+    uint8_t v = (uint8_t)level;   // 0=none,1=L1,2=L2 (0x399)
+    if (left) ptCache_.DAS_blindSpotRearLeft = v;
+    else      ptCache_.DAS_blindSpotRearRight = v;
+}
+
+void VirtualVehicle::SetMotorPower(float kw) {
+    std::lock_guard<std::mutex> lk(mutex_);
+    // Put it all on the rear motor. Encode as 11-bit signed at 0.5 kW/unit.
+    int sv = (int)(kw * 2.0f);
+    if (sv < 0) sv += 0x800;
+    vhCache_.RearPower266  = (uint16_t)(sv & 0x7FF);
+    vhCache_.FrontPower2E5 = 0;
+}
+
 void VirtualVehicle::SetLightSwitch(LightSwitchMode m) {
     std::lock_guard<std::mutex> lk(mutex_);
     vhCache_.UI_lightSwitch = static_cast<uint8_t>(m);
@@ -120,6 +136,8 @@ void VirtualVehicle::EmitAll() {
     vhQ_.pushDropOldest(EncodeVH_0x33A(vh));
     vhQ_.pushDropOldest(EncodeVH_0x3F3(vh));
     vhQ_.pushDropOldest(EncodeVH_0x3E3(vh));
+    vhQ_.pushDropOldest(EncodeVH_0x266(vh));
+    vhQ_.pushDropOldest(EncodeVH_0x2E5(vh));
 }
 
 // ---------------------------------------------------------------------------
