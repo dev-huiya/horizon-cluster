@@ -2,6 +2,8 @@
 #include "formatters.h"
 #include <cstdio>
 #include <cstring>
+#include <cmath>
+#include <initializer_list>
 
 // ---------------------------------------------------------------------------
 // Generated assets (src/ui/generated/, from assets/ via tools/gen_assets.py).
@@ -86,6 +88,30 @@ void GearAnimScale(void* obj, int32_t v) {
     lv_obj_t* o = static_cast<lv_obj_t*>(obj);
     lv_obj_set_style_transform_scale_x(o, v, 0);
     lv_obj_set_style_transform_scale_y(o, v, 0);
+}
+// Fade an object's opacity (used to cross-fade the gear and the motor gauge).
+void GearAnimOpa(void* obj, int32_t v) {
+    lv_obj_set_style_opa(static_cast<lv_obj_t*>(obj), (lv_opa_t)v, 0);
+}
+
+// Motor gauge — regen −80 kW .. power +350 kW, mapped through a NON-LINEAR
+// (sqrt) curve so the common low-power range fills a lot of the bar. The bar
+// uses internal units (regen side kBarRegen, power side kBarPower) so the "0"
+// sits at kBarRegen/(kBarRegen+kBarPower) = 25% from the left.
+constexpr int   kRegenMaxKw = 80;
+constexpr int   kPowerMaxKw = 350;
+constexpr int   kBarRegen   = 100;   // internal bar units, regen (left of 0)
+constexpr int   kBarPower   = 300;   // internal bar units, power (right of 0)
+constexpr float kMotorZeroFrac = kBarRegen / float(kBarRegen + kBarPower);  // 0.25
+constexpr float k2Pi = 6.28318531f;
+
+int MotorBarValue(float kw) {   // sqrt curve → low kW visually expanded
+    if (kw >= 0.0f) {
+        float f = kw > kPowerMaxKw ? 1.0f : kw / kPowerMaxKw;
+        return static_cast<int>(kBarPower * std::sqrt(f));
+    }
+    float f = -kw > kRegenMaxKw ? 1.0f : -kw / kRegenMaxKw;
+    return -static_cast<int>(kBarRegen * std::sqrt(f));
 }
 void StartAnim(lv_obj_t* var, lv_anim_exec_xcb_t cb, int32_t from, int32_t to) {
     lv_anim_t a; lv_anim_init(&a);
@@ -215,6 +241,7 @@ void ClusterScreen::Create(lv_obj_t* parent) {
         lv_obj_remove_style_all(f);
         lv_obj_set_pos(f, x, 0);
         lv_obj_set_size(f, kGearFadeW, kGearViewH);
+        lv_obj_set_style_bg_opa(f, LV_OPA_COVER, 0);   // enable the bg fill
         lv_obj_set_style_bg_color(f, Col(0x111111), 0);
         lv_obj_set_style_bg_grad_dir(f, LV_GRAD_DIR_HOR, 0);
         lv_obj_set_style_bg_grad_color(f, Col(0x111111), 0);
@@ -224,6 +251,37 @@ void ClusterScreen::Create(lv_obj_t* parent) {
     };
     gearFadeL_ = makeFade(0, true);
     gearFadeR_ = makeFade(kGearViewW - kGearFadeW, false);
+
+    // ---- Motor-power gauge (same left area as the gear; hidden until gear fades) ----
+    const int kMBarX = kGearViewX, kMBarY = 128, kMBarW = kGearViewW, kMBarH = 15;
+    motorBar_ = lv_bar_create(scr);
+    lv_obj_set_size(motorBar_, kMBarW, kMBarH);
+    lv_obj_set_pos(motorBar_, kMBarX, kMBarY);
+    lv_bar_set_mode(motorBar_, LV_BAR_MODE_RANGE);         // fill the segment [0, value]
+    lv_bar_set_range(motorBar_, -kBarRegen, kBarPower);    // internal units (non-linear map)
+    lv_obj_set_style_bg_opa(motorBar_, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_radius(motorBar_, 3, LV_PART_MAIN);
+    lv_obj_set_style_radius(motorBar_, 3, LV_PART_INDICATOR);
+    lv_bar_set_start_value(motorBar_, 0, LV_ANIM_OFF);
+    lv_bar_set_value(motorBar_, 0, LV_ANIM_OFF);
+    // 0 marker at the proportional zero (~24% from the left, not the centre)
+    const int kMZeroX = kMBarX + (int)(kMBarW * kMotorZeroFrac);
+    motorZero_ = lv_obj_create(scr);
+    lv_obj_remove_style_all(motorZero_);
+    lv_obj_set_size(motorZero_, 2, kMBarH + 6);
+    lv_obj_set_pos(motorZero_, kMZeroX, kMBarY - 3);
+    lv_obj_set_style_bg_opa(motorZero_, LV_OPA_COVER, 0);
+    // kW number + unit (below the bar, centred on the bar centre)
+    motorNum_ = lv_label_create(scr);
+    lv_obj_add_style(motorNum_, &stMed, 0);
+    lv_label_set_text(motorNum_, "0");
+    motorUnit_ = lv_label_create(scr);
+    lv_obj_add_style(motorUnit_, &stSmall, 0);
+    lv_label_set_text(motorUnit_, "kW");
+    lv_obj_set_hidden(motorBar_, true);  lv_obj_set_style_opa(motorBar_, LV_OPA_TRANSP, 0);
+    lv_obj_set_hidden(motorZero_, true); lv_obj_set_style_opa(motorZero_, LV_OPA_TRANSP, 0);
+    lv_obj_set_hidden(motorNum_, true);  lv_obj_set_style_opa(motorNum_, LV_OPA_TRANSP, 0);
+    lv_obj_set_hidden(motorUnit_, true); lv_obj_set_style_opa(motorUnit_, LV_OPA_TRANSP, 0);
 
     // AP max set-speed (center-left, mirrors the speed-limit sign). Number in the
     // same bold font as the limit; "최대" in blue underneath. Shown only when AP active.
@@ -300,12 +358,14 @@ void ClusterScreen::Create(lv_obj_t* parent) {
     // park brake ON / seatbelt / door / hold / regen limited / TPMS
     const int sfStep = 54, sfY = 224;
     const int sfX0 = kCenterX - 2 * sfStep - 24 - sfStep / 2;  // center the 6-wide row
-    sfParkOn_ = MakeIcon(scr, &telltale_park,          sfX0 + 0 * sfStep, sfY);
-    sfBelt_   = MakeIcon(scr, &telltale_seatbelt,      sfX0 + 1 * sfStep, sfY);
-    sfDoor_   = MakeIcon(scr, &telltale_door_open,     sfX0 + 2 * sfStep, sfY);
-    sfHold_   = MakeIcon(scr, &telltale_vehicle_hold,  sfX0 + 3 * sfStep, sfY);
-    sfRegen_  = MakeIcon(scr, &telltale_regen_limited, sfX0 + 4 * sfStep, sfY);
-    sfTpms_   = MakeIcon(scr, &telltale_tpms,          sfX0 + 5 * sfStep, sfY);
+    // Ordered so the most-frequently-lit telltales sit nearest the centre:
+    // edges (rare) = regen / TPMS, centre (frequent) = seatbelt / door.
+    sfRegen_  = MakeIcon(scr, &telltale_regen_limited, sfX0 + 0 * sfStep, sfY);  // rare
+    sfHold_   = MakeIcon(scr, &telltale_vehicle_hold,  sfX0 + 1 * sfStep, sfY);
+    sfBelt_   = MakeIcon(scr, &telltale_seatbelt,      sfX0 + 2 * sfStep, sfY);  // frequent
+    sfDoor_   = MakeIcon(scr, &telltale_door_open,     sfX0 + 3 * sfStep, sfY);  // frequent
+    sfParkOn_ = MakeIcon(scr, &telltale_park,          sfX0 + 4 * sfStep, sfY);
+    sfTpms_   = MakeIcon(scr, &telltale_tpms,          sfX0 + 5 * sfStep, sfY);  // rare
 
     // ---- RIGHT: range / battery / SOC ----
     // Range number + unit. Number is centred on the battery-bar centre each frame
@@ -357,6 +417,25 @@ void ClusterScreen::Create(lv_obj_t* parent) {
     lv_obj_add_style(socUnit_, &stSmall, 0);
     lv_label_set_text(socUnit_, "%");
 
+    // ---- Side-approach warning gradients (top z-order, full height) ----
+    auto makeEdge = [&](bool left) {
+        lv_obj_t* e = lv_obj_create(scr);
+        lv_obj_remove_style_all(e);
+        lv_obj_set_size(e, 300, kScreenH);
+        lv_obj_set_pos(e, left ? 0 : kScreenW - 300, 0);
+        lv_obj_set_style_bg_opa(e, LV_OPA_COVER, 0);   // enable the bg fill (0 by default after remove_style_all)
+        lv_obj_set_style_bg_color(e, Col(kRed), 0);
+        lv_obj_set_style_bg_grad_color(e, Col(kRed), 0);
+        lv_obj_set_style_bg_grad_dir(e, LV_GRAD_DIR_HOR, 0);
+        // opaque at the screen edge, transparent toward centre
+        lv_obj_set_style_bg_main_opa(e, (lv_opa_t)(left ? LV_OPA_COVER : LV_OPA_TRANSP), 0);
+        lv_obj_set_style_bg_grad_opa(e, (lv_opa_t)(left ? LV_OPA_TRANSP : LV_OPA_COVER), 0);
+        lv_obj_set_hidden(e, true);
+        return e;
+    };
+    warnLeft_  = makeEdge(true);
+    warnRight_ = makeEdge(false);
+
     ApplyTheme(false);   // dark by default until UI_isSunUp says otherwise
 }
 
@@ -380,6 +459,9 @@ void ClusterScreen::ApplyTheme(bool day) {
     lv_obj_set_style_bg_color(batteryBar_, Col(t.batFull),  LV_PART_INDICATOR);
     for (int i = 0; i < 4; ++i)
         if (batDiv_[i]) lv_obj_set_style_bg_color(batDiv_[i], Col(t.bg), 0);  // dividers = bg
+    // motor gauge track + zero marker follow the theme (indicator colour set per-frame)
+    if (motorBar_)  lv_obj_set_style_bg_color(motorBar_, Col(t.batEmpty), LV_PART_MAIN);
+    if (motorZero_) lv_obj_set_style_bg_color(motorZero_, Col(t.textDim), 0);
     lv_obj_set_style_text_color(apSpeedNum_, Col(t.textMain), 0);
     // gear-carousel edge fades blend into the (theme) background
     lv_obj_set_style_bg_color(gearFadeL_, Col(t.bg), 0);
@@ -442,9 +524,37 @@ void ClusterScreen::Update(const VehicleState& s) {
                 GearAnimScale(gearItems_[lastGearIdx_], 439);
                 StartAnim(gearItems_[lastGearIdx_], GearAnimScale, 439, LV_SCALE_NONE);
             }
+            lastGearChangeMs_ = now;
             lastGearIdx_ = idx;
         }
+        // P/N stay shown; D/R fade out ~2s after the change. Gear <-> motor cross-fade.
+        bool wantGear = (idx == 0 || idx == 2) || (now - lastGearChangeMs_ < kGearHoldMs);
+        if (wantGear != gearShown_) {
+            StartAnim(gearView_, GearAnimOpa, lv_obj_get_style_opa(gearView_, LV_PART_MAIN),
+                      wantGear ? LV_OPA_COVER : LV_OPA_TRANSP);
+            for (lv_obj_t* o : {motorBar_, motorZero_, motorNum_, motorUnit_}) {
+                lv_obj_set_hidden(o, false);   // keep drawable during the fade
+                StartAnim(o, GearAnimOpa, lv_obj_get_style_opa(o, LV_PART_MAIN),
+                          wantGear ? LV_OPA_TRANSP : LV_OPA_COVER);
+            }
+            gearShown_ = wantGear;
+        }
     }
+
+    // Motor-power gauge value (visible only when the gear is faded out).
+    if (s.motorPowerValid) {
+        int kw = static_cast<int>(s.motorPowerKw);
+        int v = MotorBarValue(s.motorPowerKw);   // non-linear internal value
+        lv_bar_set_start_value(motorBar_, v < 0 ? v : 0, LV_ANIM_OFF);  // fill [0, v]
+        lv_bar_set_value(motorBar_, v < 0 ? 0 : v, LV_ANIM_OFF);
+        lv_obj_set_style_bg_color(motorBar_, Col(kw >= 0 ? kGreen : kBlue), LV_PART_INDICATOR);
+        snprintf(buf, sizeof(buf), "%d", kw);   // label shows real kW
+        lv_label_set_text(motorNum_, buf);
+    }
+    lv_obj_update_layout(motorNum_);
+    lv_obj_set_pos(motorNum_, (kGearViewX + kGearViewW / 2) - lv_obj_get_width(motorNum_) / 2, 150);
+    lv_obj_align_to(motorUnit_, motorNum_, LV_ALIGN_OUT_RIGHT_MID, 4,
+                    DigitCenterOffset(&pretendard_20) - DigitCenterOffset(&pretendard_36));
 
     // --- AP max set-speed (center-left, only when AP engaged) ---
     if (s.apValid && s.setSpeedValid &&
@@ -469,10 +579,39 @@ void ClusterScreen::Update(const VehicleState& s) {
         lv_label_set_text(limitLabel_, buf);
         // Centre the digit ink itself (font-metric based) — works for both fonts.
         lv_obj_align(limitLabel_, LV_ALIGN_CENTER, 0, DigitCenterOffset(lf));
-        lv_obj_set_hidden(limitRing_, false);
+        // Overspeed (no direct CAN flag) → flash the sign. Solid when within limit.
+        bool overspeed = s.speedValid && s.speed > s.speedLimit + 5;
+        bool phase = limitBlink_.Tick(overspeed, now, kBlinkIntervalMs);
+        lv_obj_set_hidden(limitRing_, overspeed && !phase);
     } else {
+        limitBlink_.Tick(false, now, kBlinkIntervalMs);
         lv_obj_set_hidden(limitRing_, true);
     }
+
+    // --- Side-approach warning: red edge gradient ---
+    // Enter/exit: the strip slides out from the screen edge (width 0→full) and
+    // fades in over ~220ms; reverses on exit. L1 = static thin 15px bottom strip;
+    // L2 = full height, stronger, width breathes up to 300px (~0.9s).
+    auto edge = [&](lv_obj_t* o, EdgeAnim& st, BlindSpotWarn w, bool left) {
+        bool want = (w != BlindSpotWarn::None);
+        if (want != st.shown) { st.shown = want; st.animMs = now; }
+        if (want) st.level = w;                        // remember level while shown
+        float t = (now - st.animMs) / 220.0f; if (t > 1.0f) t = 1.0f;
+        float e = t * t * (3.0f - 2.0f * t);           // smoothstep
+        float env = want ? e : (1.0f - e);             // 0..1 enter / exit envelope
+        if (env <= 0.01f) { lv_obj_set_hidden(o, true); return; }
+        bool l2 = (st.level == BlindSpotWarn::Level2);
+        int baseW = 300;
+        if (l2) { float ph = 0.5f + 0.5f * sinf(k2Pi * (now % 900) / 900.0f); baseW = 240 + int(60 * ph); }
+        int width  = int(baseW * env);                 // slides out from the edge
+        int height = l2 ? kScreenH : 15;               // L1 = thin bottom strip
+        lv_obj_set_size(o, width, height);
+        lv_obj_set_pos(o, left ? 0 : kScreenW - width, l2 ? 0 : kScreenH - height);
+        lv_obj_set_style_opa(o, (lv_opa_t)int((l2 ? 255 : 190) * env), 0);  // fade
+        lv_obj_set_hidden(o, false);
+    };
+    edge(warnLeft_,  warnL_, s.blindSpotLeft,  true);
+    edge(warnRight_, warnR_, s.blindSpotRight, false);
 
     // --- Left grid: col1 (lighting) ---
     SetTell(ttLowBeam_, s.lowBeam, kGreen);

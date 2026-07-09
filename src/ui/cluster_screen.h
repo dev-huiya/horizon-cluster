@@ -97,6 +97,19 @@ private:
     lv_obj_t* socNum_         = nullptr;   // SOC number (centred on bar)
     lv_obj_t* socUnit_        = nullptr;   // "%" beside it
 
+    // --- Motor-power gauge (left area; cross-fades with the gear) ---
+    lv_obj_t* motorBar_    = nullptr;   // symmetrical bar (±kW)
+    lv_obj_t* motorZero_   = nullptr;   // centre 0 marker
+    lv_obj_t* motorNum_    = nullptr;   // kW number
+    lv_obj_t* motorUnit_   = nullptr;   // "kW"
+
+    // --- Side-approach warning (screen-edge red gradients) ---
+    lv_obj_t* warnLeft_  = nullptr;
+    lv_obj_t* warnRight_ = nullptr;
+    // enter/exit animation state per side (slide-out from edge + fade)
+    struct EdgeAnim { BlindSpotWarn level = BlindSpotWarn::None; bool shown = false; uint32_t animMs = 0; };
+    EdgeAnim warnL_, warnR_;
+
     // Blink timing — each independent blinking signal gets its own timer (see
     // BlinkTimer above) so they never fight over a shared phase clock. Turn
     // signals (left/right/hazard) intentionally share ONE timer so they stay
@@ -105,7 +118,13 @@ private:
     BlinkTimer absBlink_;
     BlinkTimer escBlink_;
     BlinkTimer tpmsBlink_;
+    BlinkTimer limitBlink_;        // overspeed → speed-limit sign flashes
     static constexpr uint32_t kBlinkIntervalMs = 500;
+
+    // Gear transient: D/R fade in ~2s then out; P/N stay. Motor gauge shows when hidden.
+    uint32_t lastGearChangeMs_ = 0;
+    bool     gearShown_        = true;
+    static constexpr uint32_t kGearHoldMs = 2000;
 
     uint32_t dbgUpdateCount_ = 0;
 };
