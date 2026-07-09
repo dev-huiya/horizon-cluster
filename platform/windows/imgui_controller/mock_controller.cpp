@@ -24,9 +24,6 @@ static const LightSwitchMode kLights[] = {
     LightSwitchMode::Parking, LightSwitchMode::Off
 };
 
-static const int kSpeedPresets[]     = { 0, 30, 50, 80, 100, 110 };
-static const char* kSpeedPresetLabels[] = { "OFF", "30", "50", "80", "100", "110" };
-
 MockController::MockController(VirtualVehicle& vv) : vv_(vv) {}
 
 void MockController::AddScenario(std::unique_ptr<ScenarioBase> s) {
@@ -82,14 +79,14 @@ void MockController::DrawVehicleSection() {
         if (sel) ImGui::PopStyleColor();
     }
 
-    ImGui::TextUnformatted("Speed Limit:");
+    // Speed limit: CAN carries just a number (DAS_fusedSpeedLimit, kph, 5-step).
+    if (ImGui::SliderInt("Speed Limit", &speedLimit_, 0, 150, "%d")) {
+        vv_.SetSpeedLimit(speedLimit_);
+    }
     ImGui::SameLine();
-    for (int i = 0; i < 6; ++i) {
-        if (i > 0) ImGui::SameLine();
-        if (ImGui::Button(kSpeedPresetLabels[i])) {
-            speedLimit_ = kSpeedPresets[i];
-            vv_.SetSpeedLimit(kSpeedPresets[i]);
-        }
+    if (ImGui::Button("Off##limit")) {
+        speedLimit_ = 0;
+        vv_.SetSpeedLimit(0);   // 0 → sign hidden
     }
 }
 

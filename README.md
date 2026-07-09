@@ -170,7 +170,6 @@ assets/                      # 폰트 원본(Pretendard OTF) / 경고등 아이�
 tools/
   dbc_codegen.py
   gen_assets.py              # 폰트+아이콘 → src/ui/generated/
-  gen_placeholder_icons.py
   build_windows.ps1
   build_esp32.ps1
   build_all.ps1

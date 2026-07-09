@@ -18,7 +18,6 @@ src/ui/generated/              # ← 변환 결과 (C). 커밋됨. 빌드는 이
     telltale_*.c
 tools/
     gen_assets.py              # 폰트+아이콘 변환 파이프라인
-    gen_placeholder_icons.py   # 임시 아이콘 PNG 생성기 (PIL)
 ```
 
 > `src/ui/generated/*.c`는 **커밋한다.** (CAN 코드젠과 달리 빌드마다 재생성하지 않음 →
@@ -74,10 +73,9 @@ tools/
 
 - 방식: **단색 알파 실루엣** PNG → LVGL C 배열(`lv_image_dsc_t`, **A8**), `LVGLImage.py` 사용.
   런타임에 `lv_obj_set_style_image_recolor()`로 상황별 색을 입힌다(색은 코드가 결정).
-- 일부는 **플레이스홀더**(흰 실루엣, 라벨은 투명하게 뚫음, `tools/gen_placeholder_icons.py`가 생성)이고
-  일부는 실제 아트로 교체됨(현재: brake/park/park_fault/seatbelt/tpms/fog_front/beam_high/beam_auto/
-  turn_left/turn_right). PNG를 덮어쓴 뒤 `python tools/gen_assets.py --icons`만 다시 실행하면 됨
-  (자동 생성은 하지 않음 — placeholder 스크립트는 임시 아이콘이 필요할 때만 수동 실행).
+- **`assets/icons/`의 PNG가 원천(source of truth)** — 직접 그려서 넣는다(자동 생성 스크립트 없음).
+  단색 실루엣·투명 배경으로 만들고, 교체 후 `python tools/gen_assets.py --icons`로 C만 재생성한다.
+  (turn 화살표는 66px 정사각으로 그리면 계기판에서 1:1로 선명하게 표시됨.)
 - **색 = 코드에서 틴트**: 같은 아이콘을 상태별로 재사용(brake red/amber, park on/fault,
   esc 정상/고장, TPMS soft/hard 등). **모양이 다르면**(하향빔≠상향빔) 아이콘은 별도.
 - 빔 공유 슬롯: `beam_low/high/auto/auto_standby` 중 하나를 src 스왑 + recolor.
@@ -192,7 +190,6 @@ vehicle_hold(`#88898B`) · regen_limited(green) · tpms(hard→red · soft→amb
 npm i -g lv_font_conv          # 또는 npx 자동 사용
 pip install pypng lz4 pillow
 
-python tools/gen_placeholder_icons.py   # (임시 아이콘 다시 그릴 때만)
 python tools/gen_assets.py              # 폰트 + 아이콘 → src/ui/generated/
 python tools/gen_assets.py --fonts      # 폰트만
 python tools/gen_assets.py --icons      # 아이콘만

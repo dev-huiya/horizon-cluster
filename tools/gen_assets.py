@@ -50,7 +50,7 @@ FONTS = [
     ("pretendard_62",       "Pretendard-Regular.otf", 62,  ""),      # range number (48 * 1.3)
     ("pretendard_bold_29",  "Pretendard-Bold.otf",    29,  KOREAN),  # "최대" (24 * 1.2, needs Korean)
     ("pretendard_bold_47",  "Pretendard-Bold.otf",    47,  ""),      # speed-limit (2-digit) / AP-max number
-    ("pretendard_bold_30",  "Pretendard-Bold.otf",    30,  ""),      # speed-limit (3-digit), sized to fit the sign
+    ("pretendard_bold_37",  "Pretendard-Bold.otf",    37,  ""),      # speed-limit (3-digit)
     ("pretendard_bold_48",  "Pretendard-Bold.otf",    48,  ""),      # gear (current)
     ("pretendard_bold_114", "Pretendard-Bold.otf",    114, ""),      # main speed number (76 * 1.5)
 ]

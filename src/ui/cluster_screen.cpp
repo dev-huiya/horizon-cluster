@@ -15,7 +15,7 @@ extern "C" {
     LV_FONT_DECLARE(pretendard_62);
     LV_FONT_DECLARE(pretendard_bold_29);
     LV_FONT_DECLARE(pretendard_bold_47);
-    LV_FONT_DECLARE(pretendard_bold_30);
+    LV_FONT_DECLARE(pretendard_bold_37);
     LV_FONT_DECLARE(pretendard_bold_48);
     LV_FONT_DECLARE(pretendard_bold_114);
 
@@ -101,6 +101,16 @@ uint32_t NowMs() { return lv_tick_get(); }
 
 lv_color_t Col(uint32_t hex) { return lv_color_hex(hex); }
 
+// Y offset (for LV_ALIGN_CENTER) that puts the visual centre of a DIGIT at the
+// centre of the parent, independent of font. Label box-centring alone is off
+// because digits sit high in the line box (no descender + accent space on top),
+// so it differs per font size. Uses the '0' glyph's real ink box + font metrics.
+int DigitCenterOffset(const lv_font_t* f) {
+    lv_font_glyph_dsc_t g;
+    if (!lv_font_get_glyph_dsc(f, &g, '0', 0)) return 0;
+    return f->base_line + g.ofs_y + g.box_h / 2 - f->line_height / 2;
+}
+
 // Create a fixed-position A8 telltale icon (hidden until shown).
 lv_obj_t* MakeIcon(lv_obj_t* parent, const lv_image_dsc_t* dsc, int x, int y) {
     lv_obj_t* o = lv_image_create(parent);
@@ -172,7 +182,7 @@ void ClusterScreen::Create(lv_obj_t* parent) {
     lv_obj_set_style_text_font(unitLabel_, &pretendard_24, 0);   // speed unit (20 * 1.2)
     lv_obj_set_width(unitLabel_, 192);    // 160 * 1.2
     lv_obj_set_style_text_align(unitLabel_, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(unitLabel_, LV_ALIGN_CENTER, 0, 50);   // just below the centred number (was overlapping at 40)
+    lv_obj_align(unitLabel_, LV_ALIGN_CENTER, 0, 55);   // just below the centred number
     lv_label_set_text(unitLabel_, "");
 
     // ---- LEFT: gear gallery (carousel, right of the icon columns) ----
@@ -234,21 +244,12 @@ void ClusterScreen::Create(lv_obj_t* parent) {
     lv_obj_set_pos(apMaxLabel_, 524 - 60, 161);   // shifted down to clear the taller number above
     lv_label_set_text(apMaxLabel_, "");
 
-    // Turn signals (center top corners, image arrows tinted green).
-    // Scaled 1.5x via transform (icons themselves are not regenerated); pivot
-    // set to center so the enlarged arrow stays visually anchored in place.
-    blinkLeft_  = MakeIcon(scr, &telltale_turn_left,  486, 14);
+    // Turn signals (center top corners). Arrows are 66px native and drawn 1:1
+    // (no transform) so they stay sharp; positioned to keep the previous centre.
+    blinkLeft_  = MakeIcon(scr, &telltale_turn_left,  475, 3);
     lv_obj_set_style_image_recolor(blinkLeft_,  Col(kGreen), 0);
-    lv_obj_set_style_transform_pivot_x(blinkLeft_, LV_PCT(50), 0);
-    lv_obj_set_style_transform_pivot_y(blinkLeft_, LV_PCT(50), 0);
-    lv_obj_set_style_transform_scale_x(blinkLeft_, 384, 0);   // 256 * 1.5
-    lv_obj_set_style_transform_scale_y(blinkLeft_, 384, 0);
-    blinkRight_ = MakeIcon(scr, &telltale_turn_right, 908, 14);
+    blinkRight_ = MakeIcon(scr, &telltale_turn_right, 897, 3);
     lv_obj_set_style_image_recolor(blinkRight_, Col(kGreen), 0);
-    lv_obj_set_style_transform_pivot_x(blinkRight_, LV_PCT(50), 0);
-    lv_obj_set_style_transform_pivot_y(blinkRight_, LV_PCT(50), 0);
-    lv_obj_set_style_transform_scale_x(blinkRight_, 384, 0);  // 256 * 1.5
-    lv_obj_set_style_transform_scale_y(blinkRight_, 384, 0);
 
     // ---- CENTER-RIGHT: road speed-limit sign (LVGL shapes) ----
     // red disc + thin white outer outline. Was 120/92 (1.3x for the enlarged
@@ -463,12 +464,11 @@ void ClusterScreen::Update(const VehicleState& s) {
         bool threeDigit = strlen(buf) >= 3;
         // 3-digit limits (100/110/120) get a smaller font so they don't
         // crowd the sign; 2-digit limits keep the original, larger size.
-        lv_obj_set_style_text_font(limitLabel_, threeDigit ? &pretendard_bold_30 : &pretendard_bold_47, 0);
+        const lv_font_t* lf = threeDigit ? &pretendard_bold_37 : &pretendard_bold_47;
+        lv_obj_set_style_text_font(limitLabel_, lf, 0);
         lv_label_set_text(limitLabel_, buf);
-        // Re-center, nudged up by base_line/2 (47pt:10/2=5, 30pt:6/2=3) so the
-        // digit ink — which has no descender — looks vertically centered
-        // instead of the font's descender-padded box.
-        lv_obj_align(limitLabel_, LV_ALIGN_CENTER, 0, threeDigit ? -3 : -5);
+        // Centre the digit ink itself (font-metric based) — works for both fonts.
+        lv_obj_align(limitLabel_, LV_ALIGN_CENTER, 0, DigitCenterOffset(lf));
         lv_obj_set_hidden(limitRing_, false);
     } else {
         lv_obj_set_hidden(limitRing_, true);
@@ -547,10 +547,10 @@ void ClusterScreen::Update(const VehicleState& s) {
     // 15px per feedback). The unit sits 5px above the number's box-bottom.
     lv_obj_update_layout(rangeNumLabel_);
     lv_obj_set_pos(rangeNumLabel_, 1187 - lv_obj_get_width(rangeNumLabel_) / 2, 65);
-    // Baseline-align the unit to the number's glyph baseline (not the raw label
-    // box, which reserves extra descender space the digits never use):
-    // pretendard_62 base_line=14, pretendard_20 base_line=4 -> yofs = 4-14 = -10.
-    lv_obj_align_to(rangeUnitLabel_, rangeNumLabel_, LV_ALIGN_OUT_RIGHT_BOTTOM, 6, -10);
+    // Vertically centre the unit on the number's digit (metric-aware so it tracks
+    // the number's ink centre, not its descender-padded box).
+    lv_obj_align_to(rangeUnitLabel_, rangeNumLabel_, LV_ALIGN_OUT_RIGHT_MID, 6,
+                    DigitCenterOffset(&pretendard_20) - DigitCenterOffset(&pretendard_62));
     if (s.batterySocValid) {
         lv_bar_set_value(batteryBar_, s.batterySoc, LV_ANIM_OFF);
         snprintf(buf, sizeof(buf), "%d", s.batterySoc);
@@ -559,11 +559,11 @@ void ClusterScreen::Update(const VehicleState& s) {
         lv_bar_set_value(batteryBar_, 0, LV_ANIM_OFF);
         lv_label_set_text(socNum_, "--");
     }
-    // Centre the SOC number on the bar centre (x=1187); "%" baseline-aligned beside.
+    // Centre the SOC number on the bar centre (x=1187); "%" vertically centred on it.
     lv_obj_update_layout(socNum_);
     lv_obj_set_pos(socNum_, 1187 - lv_obj_get_width(socNum_) / 2, 169);
-    // Baseline-align: pretendard_36 base_line=7, pretendard_20 base_line=4 -> yofs = 4-7 = -3.
-    lv_obj_align_to(socUnit_, socNum_, LV_ALIGN_OUT_RIGHT_BOTTOM, 4, -3);
+    lv_obj_align_to(socUnit_, socNum_, LV_ALIGN_OUT_RIGHT_MID, 4,
+                    DigitCenterOffset(&pretendard_20) - DigitCenterOffset(&pretendard_36));
 
     // --- Turn signals / hazard — one shared timer so left/right/hazard always
     // blink in perfect sync, but it only starts (in the ON phase) the moment
