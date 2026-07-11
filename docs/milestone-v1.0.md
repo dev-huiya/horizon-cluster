@@ -1,4 +1,6 @@
-# Milestone V2 — ESP32 Hardware + Extended Signals
+# Milestone 1.0 — Real Vehicle Integration
+
+**상태: 예정**
 
 ## 목표
 
@@ -19,13 +21,13 @@ X179 CAN 실연동 + MIPI 패널 + 확장 VehicleState를 완성한다.
 
 ### Firmware
 
-- [ ] `platform/esp32/` — CanRxTask, DecodeTask, LvglTask (architecture.md)
+- [ ] `platform/esp32/` — CanRxTask, DecodeTask, LvglTask ([architecture.md](./architecture.md))
 - [ ] Core0 IO / Core1 UI affinity
 - [ ] PSRAM framebuffer, RGB565 or RGB888 per panel
 - [ ] Watchdog (productization)
 - [ ] No Mock / ImGui / Encoder in ESP32 binary
 
-### VehicleState V2 Additions
+### VehicleState 1.0 Additions
 
 ```cpp
 bool brake;
@@ -42,23 +44,23 @@ bool navigationActive;
 - UI: enum → Closed / Open / Opening visual mapping (widgets 내부)
 - Door timeout: Hold last (3000ms)
 
-### Mock Controller V2
+### Mock Controller (Windows, 1.0 신호 검증용)
 
 - Door, brake, navigation controls in ImGui
 - Encoder emits corresponding CAN frames
 
 ### Replay (재검토)
 
-- V1에서 삭제; V2에서 실차 로그 기반 CSV replay 검토
+- 실차 로그 기반 CSV replay 검토
 - `CanBus` enum + single file interleave
 
-## CH / BD Bus (V2 stretch)
+## CH / BD Bus (stretch)
 
 - `ChSignalCache`, `BdSignalCache` codegen populate
 - Third/fourth TWAI or future hardware revision
 - Decode drain order: PT → VH → CH → BD
 
-## V2 SOC / Regen (stretch → V2.1)
+## SOC / Regen (stretch)
 
 | Signal | VehicleState |
 |--------|--------------|
@@ -66,14 +68,9 @@ bool navigationActive;
 | SOC | `int soc`, `bool socValid` |
 | Range | `int rangeKm`, `bool rangeValid` |
 
-## 비범위 (V3)
-
-- Lane detection, nearby vehicles
-- AP road visualization
-
 ## 의존
 
-- V1 pipeline stable on Windows
+- [milestone-v0.9.md](./milestone-v0.9.md) — 시뮬레이터 UI 안정
 - TXW700066S0-CTP datasheet (pinmap, IC, init, touch)
 - 30-pin FPC connector mechanical design
 
@@ -81,7 +78,11 @@ bool navigationActive;
 
 | Risk | Mitigation |
 |------|------------|
-| Datasheet 지연 | V1 Windows only 계속 |
+| Datasheet 지연 | 0.9 Windows sim 계속 |
 | 30-pin adapter | FireBeetle FPC footprint 확인 |
 | Panel init fail | ESP-IDF DSI examples + manufacturer sequence |
 | CAN pinmap variant (Highland/Juniper) | Multimeter verify before connect |
+
+## 참고
+
+- 하드웨어 상세: [hardware.md](./hardware.md)

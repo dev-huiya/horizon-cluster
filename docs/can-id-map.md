@@ -8,14 +8,14 @@ Model 3 계기판(cluster)에서 사용하거나 사용할 예정인 CAN 신호�
 - **계기판 경고등**(브레이크/ABS/벨트/조명/ESC 등 텔테일)은 별도 문서 [can-telltales.md](./can-telltales.md) 참고.
 - **ID 표기**: `0xNNN (십진)` 형식. DBC의 `BO_`는 십진, 펌웨어 디코더는 16진 `case`를 쓴다.
 
-> ✅ **구현 완료**: 이 문서의 모든 신호는 `tools/dbc_codegen.py`의 `V1_SIGNALS` 매니페스트에
+> ✅ **구현 완료**: 이 문서의 모든 신호는 `tools/dbc_codegen.py`의 `V1_SIGNALS` 매니페스트(0.9 시뮬레이터 신호 세트)에
 > 반영되어 디코딩된다(비트 위치·ID·스케일 모두 DBC 기준으로 수정·추가됨).
 > 과거 플레이스홀더 값과의 차이는 아래 [코드 ↔ DBC 불일치 (수정 완료)](#코드--dbc-불일치-수정-완료) 참고.
 > 라운드트립 디코드 테스트로 검증됨.
 
 ---
 
-## 1. 현재 구현된 신호 (V1)
+## 1. 현재 구현된 신호 (0.9)
 
 `VehicleStateBuilder::Build()`가 실제로 읽어 `VehicleState`로 노출하는 신호.
 

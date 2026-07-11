@@ -64,13 +64,13 @@ CMake + ESP-IDF 빌드 모두 codegen 자동 실행.
 - **Raw DBC 값만** 저장; enum/단위 변환은 Builder 책임 (speed는 passthrough 예외, 아래 참조)
 - **Per-field timestamp**: codegen이 decode 시 갱신
 
-### V1 Signal 목록
+### 0.9 Signal 목록 (시뮬레이터)
 
-**PT**: VehicleSpeed 계열, Gear, AP_State, AP_Available, SpeedLimit, NavigationActive (V2), BrakePressed (V2), Regen (V2)
+**PT**: VehicleSpeed 계열, Gear, AP_State, AP_Available, SpeedLimit, NavigationActive (1.0), BrakePressed (1.0), Regen (1.0)
 
-**VH**: LeftBlink, RightBlink, LightState, HighBeam, AutoHighBeam, Door*, Trunk, Frunk (Door 계열 V2)
+**VH**: LeftBlink, RightBlink, LightState, HighBeam, AutoHighBeam, Door*, Trunk, Frunk (Door 계열 1.0)
 
-**CH / BD**: V1 empty struct, V2+ 확장
+**CH / BD**: 0.9 empty struct, 1.0+ 확장
 
 ## VehicleStateBuilder
 
@@ -86,7 +86,7 @@ CMake + ESP-IDF 빌드 모두 codegen 자동 실행.
 | AP | 500ms | `apValid = false` → `AP --` |
 | Blinker | 700ms | **OFF** (hold last 금지) |
 | Lights | 1500ms | Hold last |
-| Doors | 3000ms | Hold last (V2) |
+| Doors | 3000ms | Hold last (1.0) |
 | Speed limit | 3000ms | 숨김 또는 `--` |
 
 **0으로 fallback 금지** — 정차와 CAN dead 구분 불가.
@@ -98,9 +98,9 @@ bool ptBusAlive;
 bool vhBusAlive;
 ```
 
-ImGui debug용. Cluster UI는 V1에서 표시하지 않음.
+ImGui debug용. Cluster UI는 0.9에서 표시하지 않음.
 
-## VehicleState (V1)
+## VehicleState (0.9)
 
 ```cpp
 enum class Gear : uint8_t { Park, Reverse, Neutral, Drive };
@@ -139,8 +139,8 @@ struct VehicleState {
 ```
 
 - Gear INVALID/SNA → `gearValid = false`
-- Blinker FAULT/SNA → Builder에서 OFF (V1)
-- Door/brake/navigation → **V2**
+- Blinker FAULT/SNA → Builder에서 OFF (0.9)
+- Door/brake/navigation → **1.0**
 
 ## VehicleStateService
 
@@ -148,7 +148,7 @@ struct VehicleState {
 - Singleton `VehicleStateService::GetState()` — UI 유일 API
 - Double buffer: Builder → back → Swap → front (const ref)
 
-## FreeRTOS Tasks (ESP32, V2)
+## FreeRTOS Tasks (ESP32, 1.0)
 
 | Task | Core | Priority | Stack |
 |------|------|----------|-------|
@@ -213,7 +213,7 @@ SDL Window #2 — ImGui Mock Controller + Signal Monitor + Perf Stats
 ```
 
 - Mock Controller: ImGui (LVGL 아님)
-- Scenario: 코드 기반 (`Scenario_NormalDrive` 등), Replay는 V2+ 재검토
+- Scenario: 코드 기반 (`Scenario_NormalDrive` 등), Replay는 1.0+ 재검토
 - Signal Monitor: **마지막 Snapshot** 표시 (Builder 입력과 동일)
 - PerfStats: `decode_us`, `builder_us`, `swap_us`, `lvgl_us`
 
@@ -230,7 +230,7 @@ SDL Window #2 — ImGui Mock Controller + Signal Monitor + Perf Stats
 | 해상도 | **1424 × 280** (가로 strip, landscape) |
 | LVGL | `LV_HOR_RES=1424`, `LV_VER_RES=280` |
 
-## CAN (V2)
+## CAN (1.0)
 
 - X179: VH (TWAI0), PT (TWAI1), 500kbps, Listen Only
 - `CanBus` enum: PT, VH, CH, BD (로깅/디버그용)

@@ -1,4 +1,6 @@
-# Tesla Juniper Digital Cluster — Windows 빌드
+# Windows Simulator Build
+
+> 전체 빌드 가이드: [build.md](./build.md)
 
 ## 원인 (방금 겪은 오류)
 

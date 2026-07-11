@@ -1,4 +1,4 @@
-# Hardware Plan (V2)
+# Hardware Plan (1.0)
 
 > **Status**: Datasheet / pinmap / IC info **미수령**. 수령 후 본 문서 업데이트.
 
@@ -75,10 +75,10 @@ GND common: X179, ESP32, transceivers
 MIPI DPHY: 2.5V per ESP32-P4 schematic
 ```
 
-## V1 vs V2
+## 0.9 vs 1.0
 
-| | V1 | V2 |
-|---|----|----|
+| | 0.9 (현재) | 1.0 |
+|---|----|-----|
 | Display | Windows SDL 1424×280 | MIPI TXW700066S0 |
 | CAN | VirtualVehicle | X179 TWAI |
 | Touch | None | Panel CTP |

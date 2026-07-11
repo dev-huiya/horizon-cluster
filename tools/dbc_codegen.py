@@ -227,8 +227,8 @@ def gen_signal_cache_h(out_dir: Path, dbc_signals: dict) -> None:
         lines.append("")
 
     lines += [
-        "struct ChSignalCache {};  // V2+",
-        "struct BdSignalCache {};  // V2+",
+        "struct ChSignalCache {};  // 1.0+",
+        "struct BdSignalCache {};  // 1.0+",
         "",
         "struct SignalCache {",
         "    PTSignalCache pt;",
