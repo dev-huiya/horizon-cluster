@@ -136,6 +136,10 @@ Tesla CAN signal decoding is based on publicly available DBC files and community
 
 ---
 
-# License
+## License
 
-*Coming soon.*
+[![License: GPL v3](https://shields.io)](https://gnu.org)
+
+This project is open-sourced under the **GPL-3.0** license. Anyone who modifies or redistributes this code must also open-source their derivative work under the same license. For more information, please check the [LICENSE](LICENSE) file.
+
+Copyright (c) 2026 dev-huiya

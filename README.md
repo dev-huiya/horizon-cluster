@@ -159,4 +159,8 @@ UI 레이아웃·디자인은 개인 취미·연구 목적의 **독립적인 재
 
 ## 라이선스
 
-*(추가 예정)*
+[![License: GPL v3](https://shields.io)](https://gnu.org)
+
+이 프로젝트는 **GPL-3.0** 라이선스 하에 배포됩니다. 소스 코드를 수정하거나 배포할 경우, GPL-3.0 조건에 따라 전체 소스 코드를 공개해야 합니다. 자세한 내용은 [LICENSE](LICENSE) 파일을 참고해 주세요.
+
+Copyright (c) 2026 dev-huiya
