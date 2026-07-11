@@ -1,5 +1,7 @@
 # Project Horizon Cluster
 
+**한국어** | [English](README.en.md)
+
 > Tesla Model Y Juniper를 위한 Pleos 스타일의 슬림 디지털 계기판 — ESP32-P4 위에서 동작하는 오픈소스 클러스터 프로젝트
 
 
@@ -86,7 +88,7 @@
 
 *하드웨어 프로토타입 — Coming soon*
 
-미디어 파일은 `docs/media/`에 두고 위 placeholder를 교체하면 됩니다.
+
 
 ---
 
@@ -128,6 +130,8 @@ cmake --build build-win --config Debug
 
 
 ## 면책
+
+
 
 ### Pleos / 현대·기아
 
