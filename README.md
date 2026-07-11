@@ -2,6 +2,9 @@
 
 > Tesla Model Y Juniper를 위한 Pleos 스타일의 슬림 디지털 계기판 — ESP32-P4 위에서 동작하는 오픈소스 클러스터 프로젝트
 
+
+![cluster_win_white](./docs/media/cluster-win-white.png)
+
 ---
 
 ## 소개
