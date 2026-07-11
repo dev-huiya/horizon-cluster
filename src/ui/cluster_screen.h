@@ -45,7 +45,9 @@ private:
     int lastTheme_ = -1;   // -1 none, 0 dark, 1 white
 
     // --- Center: speed / units / AP set-speed ---
-    lv_obj_t* speedLabel_    = nullptr;
+    lv_obj_t* speedRow_      = nullptr;   // 3 fixed-width digit columns
+    lv_obj_t* speedDigit_[3] = {};
+    lv_obj_t* speedDash_     = nullptr;   // "--" when speed invalid
     lv_obj_t* unitLabel_     = nullptr;
     lv_obj_t* apSpeedNum_    = nullptr;   // AP max set-speed number (center-left)
     lv_obj_t* apMaxLabel_    = nullptr;   // "최대" label under it (blue)

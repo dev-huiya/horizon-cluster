@@ -145,9 +145,9 @@ VehicleState VehicleStateBuilder::Build(const SignalCacheSnapshot& s, uint32_t n
                       ? MapHandsOn(s.pt.DAS_autopilotHandsOnState)
                       : HandsOnWarn::None;
 
-    // AP set speed (SNA raw 4095 → 409.5). Valid range is < 400 km/h.
+    // AP set speed (SNA raw 4095 → 409.5). Valid range is 0..<400 km/h.
     out.setSpeedValid = IsFresh(s.pt.DAS_setSpeed_ts, now_ms, TimeoutPolicy::kApMs)
-                        && s.pt.DAS_setSpeed > 0.0f && s.pt.DAS_setSpeed < 400.0f;
+                        && s.pt.DAS_setSpeed >= 0.0f && s.pt.DAS_setSpeed < 400.0f;
     if (out.setSpeedValid) {
         out.setSpeed = s.pt.DAS_setSpeed;
     }

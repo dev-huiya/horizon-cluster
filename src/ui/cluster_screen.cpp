@@ -137,6 +137,19 @@ int DigitCenterOffset(const lv_font_t* f) {
     return f->base_line + g.ofs_y + g.box_h / 2 - f->line_height / 2;
 }
 
+// Widest digit advance in a font — used for fixed-width speed columns.
+int MaxDigitAdvance(const lv_font_t* f) {
+    int maxW = 0;
+    lv_font_glyph_dsc_t g;
+    for (uint32_t c = '0'; c <= '9'; ++c) {
+        if (lv_font_get_glyph_dsc(f, &g, c, 0)) {
+            int w = static_cast<int>(g.adv_w);
+            if (w > maxW) maxW = w;
+        }
+    }
+    return maxW > 0 ? maxW : static_cast<int>(f->line_height);
+}
+
 // Create a fixed-position A8 telltale icon (hidden until shown).
 lv_obj_t* MakeIcon(lv_obj_t* parent, const lv_image_dsc_t* dsc, int x, int y) {
     lv_obj_t* o = lv_image_create(parent);
@@ -195,13 +208,28 @@ void ClusterScreen::Create(lv_obj_t* parent) {
     g_stSpeed = &stSpeed; g_stBig = &stBig; g_stMed = &stMed;
     g_stSmall = &stSmall; g_stGear = &stGear;
 
-    // ---- CENTER: speed (absolute screen center, vertical + horizontal) ----
-    speedLabel_ = lv_label_create(scr);
-    lv_obj_add_style(speedLabel_, &stSpeed, 0);
-    lv_obj_set_width(speedLabel_, 480);   // 320 * 1.5 (matches pretendard_bold_114)
-    lv_obj_set_style_text_align(speedLabel_, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(speedLabel_, LV_ALIGN_CENTER, 0, 0);   // number at true screen centre
-    lv_label_set_text(speedLabel_, "--");
+    // ---- CENTER: speed (screen-centred group, fixed-width per digit) ----
+    const int kSpeedColW = MaxDigitAdvance(&pretendard_bold_114);
+    speedRow_ = lv_obj_create(scr);
+    lv_obj_remove_style_all(speedRow_);
+    lv_obj_set_size(speedRow_, kSpeedColW * 3, lv_font_get_line_height(&pretendard_bold_114));
+    lv_obj_align(speedRow_, LV_ALIGN_CENTER, 0, 0);
+    for (int i = 0; i < 3; ++i) {
+        speedDigit_[i] = lv_label_create(speedRow_);
+        lv_obj_add_style(speedDigit_[i], &stSpeed, 0);
+        lv_obj_set_width(speedDigit_[i], kSpeedColW);
+        lv_obj_set_style_text_align(speedDigit_[i], LV_TEXT_ALIGN_CENTER, 0);
+        lv_obj_align(speedDigit_[i], LV_ALIGN_LEFT_MID, i * kSpeedColW, 0);
+        lv_label_set_text(speedDigit_[i], "");
+    }
+    lv_obj_set_hidden(speedRow_, true);
+
+    speedDash_ = lv_label_create(scr);
+    lv_obj_add_style(speedDash_, &stSpeed, 0);
+    lv_obj_set_width(speedDash_, kSpeedColW * 3);
+    lv_obj_set_style_text_align(speedDash_, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(speedDash_, LV_ALIGN_CENTER, 0, 0);
+    lv_label_set_text(speedDash_, "--");
 
     unitLabel_ = lv_label_create(scr);
     lv_obj_add_style(unitLabel_, &stSmall, 0);
@@ -299,7 +327,7 @@ void ClusterScreen::Create(lv_obj_t* parent) {
     lv_obj_set_style_text_color(apMaxLabel_, Col(kBlue), 0);
     lv_obj_set_width(apMaxLabel_, 120);
     lv_obj_set_style_text_align(apMaxLabel_, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_pos(apMaxLabel_, 524 - 60, 161);   // shifted down to clear the taller number above
+    lv_obj_set_pos(apMaxLabel_, 524 - 60, 156);
     lv_label_set_text(apMaxLabel_, "");
 
     // Turn signals (center top corners). Arrows are 66px native and drawn 1:1
@@ -491,13 +519,33 @@ void ClusterScreen::Update(const VehicleState& s) {
 
     uint32_t now = NowMs();
 
-    // --- Speed (absolute-centered, max 3 digits) ---
+    // --- Speed (screen-centred group, fixed-width per digit) ---
     if (s.speedValid) {
-        snprintf(buf, sizeof(buf), "%d", static_cast<int>(s.speed + 0.5f));
-        lv_label_set_text(speedLabel_, buf);
+        int v = static_cast<int>(s.speed + 0.5f);
+        if (v < 0) v = 0;
+        if (v > 999) v = 999;
+        const int kSpeedColW = MaxDigitAdvance(&pretendard_bold_114);
+        const int d0 = v / 100, d1 = (v / 10) % 10, d2 = v % 10;
+        const int digits[3] = {d0, d1, d2};
+        const int count = (v >= 100) ? 3 : (v >= 10 ? 2 : 1);
+        const int startIdx = 3 - count;
+        const int groupStartX = (3 - count) * kSpeedColW / 2;
+        for (int i = 0; i < 3; ++i) {
+            if (i < count) {
+                snprintf(buf, sizeof(buf), "%d", digits[startIdx + i]);
+                lv_label_set_text(speedDigit_[i], buf);
+                lv_obj_set_hidden(speedDigit_[i], false);
+                lv_obj_align(speedDigit_[i], LV_ALIGN_LEFT_MID, groupStartX + i * kSpeedColW, 0);
+            } else {
+                lv_obj_set_hidden(speedDigit_[i], true);
+            }
+        }
+        lv_obj_set_hidden(speedRow_, false);
+        lv_obj_set_hidden(speedDash_, true);
         lv_label_set_text(unitLabel_, UnitStr(s.speedUnit));
     } else {
-        lv_label_set_text(speedLabel_, "--");
+        lv_obj_set_hidden(speedRow_, true);
+        lv_obj_set_hidden(speedDash_, false);
         lv_label_set_text(unitLabel_, "");
     }
 
@@ -591,7 +639,7 @@ void ClusterScreen::Update(const VehicleState& s) {
     // --- Side-approach warning: red edge gradient ---
     // Enter/exit: the strip slides out from the screen edge (width 0→full) and
     // fades in over ~220ms; reverses on exit. L1 = static thin 15px bottom strip;
-    // L2 = full height, stronger, width breathes up to 300px (~0.9s).
+    // L2 = full height, stronger, width breathes 160–200px (~0.9s, 2/3 of prior 240–300).
     auto edge = [&](lv_obj_t* o, EdgeAnim& st, BlindSpotWarn w, bool left) {
         bool want = (w != BlindSpotWarn::None);
         if (want != st.shown) { st.shown = want; st.animMs = now; }
@@ -602,7 +650,7 @@ void ClusterScreen::Update(const VehicleState& s) {
         if (env <= 0.01f) { lv_obj_set_hidden(o, true); return; }
         bool l2 = (st.level == BlindSpotWarn::Level2);
         int baseW = 300;
-        if (l2) { float ph = 0.5f + 0.5f * sinf(k2Pi * (now % 900) / 900.0f); baseW = 240 + int(60 * ph); }
+        if (l2) { float ph = 0.5f + 0.5f * sinf(k2Pi * (now % 900) / 900.0f); baseW = 160 + int(40 * ph); }
         int width  = int(baseW * env);                 // slides out from the edge
         int height = l2 ? kScreenH : 15;               // L1 = thin bottom strip
         lv_obj_set_size(o, width, height);

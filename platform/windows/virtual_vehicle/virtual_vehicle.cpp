@@ -191,12 +191,6 @@ void VirtualVehicle::SetSeatbelt(bool on) {
 void VirtualVehicle::SetDoorOpen(bool on) {
     std::lock_guard<std::mutex> lk(mutex_); vhCache_.UI_a001_DriverDoorOpen = on ? 1u : 0u;
 }
-void VirtualVehicle::SetFcw(bool on) {
-    std::lock_guard<std::mutex> lk(mutex_); ptCache_.DAS_forwardCollisionWarning = on ? 1u : 0u;
-}
-void VirtualVehicle::SetLdw(bool on) {
-    std::lock_guard<std::mutex> lk(mutex_); ptCache_.DAS_laneDepartureWarning = on ? 1u : 0u;
-}
 void VirtualVehicle::SetRegenLimited(bool on) {
     std::lock_guard<std::mutex> lk(mutex_); vhCache_.DI_regenLight = on ? 1u : 0u;
 }

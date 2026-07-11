@@ -149,10 +149,6 @@ void MockController::DrawTelltaleSection() {
     if (ImGui::Checkbox("Seatbelt", &tBelt_)) vv_.SetSeatbelt(tBelt_);
     ImGui::SameLine();
     if (ImGui::Checkbox("Door", &tDoor_))     vv_.SetDoorOpen(tDoor_);
-    if (ImGui::Checkbox("FCW", &tFcw_))       vv_.SetFcw(tFcw_);
-    ImGui::SameLine();
-    if (ImGui::Checkbox("LDW", &tLdw_))       vv_.SetLdw(tLdw_);
-
     ImGui::TextUnformatted("Powertrain:");
     if (ImGui::Checkbox("Regen limited", &tRegen_)) vv_.SetRegenLimited(tRegen_);
     ImGui::SameLine();
@@ -164,7 +160,7 @@ void MockController::DrawTelltaleSection() {
     ImGui::SameLine();
     if (ImGui::Combo("Right##bs", &bsRight_, kBs, 3)) vv_.SetBlindSpot(false, bsRight_);
 
-    if (ImGui::SliderFloat("Motor kW", &motorKw_, -250.0f, 250.0f, "%.0f")) {
+    if (ImGui::SliderFloat("Motor kW", &motorKw_, -350.0f, 350.0f, "%.0f")) {
         vv_.SetMotorPower(motorKw_);
     }
 }
