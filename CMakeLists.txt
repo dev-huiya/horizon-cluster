@@ -13,7 +13,10 @@ cmake_minimum_required(VERSION 3.16)
 get_filename_component(_TESLA_BINARY_DIR_NAME "${CMAKE_BINARY_DIR}" NAME)
 
 if(_TESLA_BINARY_DIR_NAME STREQUAL "build-win" OR TESLA_BUILD_WINDOWS)
-    project(tesla_cluster_sim CXX)
+    # C is required by the LVGL and SDL2 subprojects, which do not enable it
+    # themselves when added via add_subdirectory/FetchContent. Omitting it here
+    # still works under the Visual Studio generator but breaks Ninja/Makefiles.
+    project(tesla_cluster_sim C CXX)
     include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/windows.cmake)
     return()
 endif()
