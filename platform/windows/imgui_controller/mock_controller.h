@@ -29,6 +29,11 @@ public:
     // Call once per ImGui frame
     void Draw();
 
+    // Light every telltale at once so the cluster layout can be checked for
+    // overlaps. Picks the SOLID variant of each slot (abs/esc fault, TPMS hard)
+    // rather than the blinking one, so a screenshot never catches an "off" beat.
+    void ApplyLayoutCheck(int variant = 1);
+
 private:
     VirtualVehicle& vv_;
 
@@ -65,6 +70,14 @@ private:
     bool    tRegen_ = false, tHold_ = false;
     int     bsLeft_ = 0, bsRight_ = 0;   // blind spot 0=none,1=L1,2=L2
     float   motorKw_ = 0.0f;             // motor power gauge
+
+    // Set by the TESLA_LAYOUT_CHECK env var; applied on the first Draw() so the
+    // capture tooling can light everything without driving the ImGui widgets.
+    // TESLA_LAYOUT_DAY=1 additionally forces the white (daylight) theme, which is
+    // how the README hero shot is produced.
+    int     layoutCheckPending_ = 0;   // 0 = off, else the variant to apply
+    bool    layoutCheckDay_     = false;
+    int     layoutCheckBs_      = 0;   // TESLA_LAYOUT_BS: 0=off, 1=L1 both, 2=L2 both
 
     std::vector<std::unique_ptr<ScenarioBase>> scenarios_;
 

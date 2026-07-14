@@ -3,6 +3,7 @@
 #include "../../../src/vehicle/vehicle_state_service.h"
 #include "imgui.h"
 #include <cstdio>
+#include <cstdlib>
 
 static const char* kGearNames[]  = { "P", "R", "N", "D" };
 static const Gear  kGears[]      = { Gear::Park, Gear::Reverse, Gear::Neutral, Gear::Drive };
@@ -24,7 +25,24 @@ static const LightSwitchMode kLights[] = {
     LightSwitchMode::Parking, LightSwitchMode::Off
 };
 
-MockController::MockController(VirtualVehicle& vv) : vv_(vv) {}
+// MSVC treats plain getenv() as deprecated (C4996) and the build is /W4 /WX.
+static int EnvInt(const char* name) {
+#ifdef _MSC_VER
+    char   buf[8] = {};
+    size_t n      = 0;
+    if (getenv_s(&n, buf, sizeof(buf), name) != 0 || n == 0) return 0;
+    return atoi(buf);
+#else
+    const char* v = std::getenv(name);
+    return v ? atoi(v) : 0;
+#endif
+}
+
+MockController::MockController(VirtualVehicle& vv) : vv_(vv) {
+    layoutCheckPending_ = EnvInt("TESLA_LAYOUT_CHECK");
+    layoutCheckDay_     = EnvInt("TESLA_LAYOUT_DAY") != 0;
+    layoutCheckBs_      = EnvInt("TESLA_LAYOUT_BS");
+}
 
 void MockController::AddScenario(std::unique_ptr<ScenarioBase> s) {
     scenarios_.push_back(std::move(s));
@@ -32,7 +50,68 @@ void MockController::AddScenario(std::unique_ptr<ScenarioBase> s) {
 
 // ---------------------------------------------------------------------------
 
+void MockController::ApplyLayoutCheck(int variant) {
+    // Vehicle: 3-digit speed exercises the widest fixed-width digit group, and the
+    // limit is kept ABOVE the speed on purpose — overspeed makes the sign blink, and
+    // a blinking sign drops out of screenshots half the time.
+    speedValue_ = 128.0f;   vv_.SetSpeed(speedValue_);
+    gearIndex_  = 3;        vv_.SetGear(Gear::Drive);
+    speedLimit_ = 130;      vv_.SetSpeedLimit(speedLimit_);
+    batterySoc_ = 76;       vv_.SetBatterySoc(batterySoc_);
+    rangeKm_    = 412;      vv_.SetRangeKm(rangeKm_);
+    motorKw_    = 220.0f;   vv_.SetMotorPower(motorKw_);
+
+    // Autopilot: active + a set speed so the AP block renders.
+    apStateIndex_ = 3;      vv_.SetApState(ApState::ActiveNominal);
+    apSetSpeed_   = 120.0f; vv_.SetApSetSpeed(apSetSpeed_);
+
+    // Lighting (left column).
+    lightIndex_   = 1;      vv_.SetLightSwitch(LightSwitchMode::On);
+    lowBeam_      = true;   vv_.SetLowBeam(true);
+    highBeam_     = true;   vv_.SetHighBeam(true);
+    autoHighBeam_ = false;  vv_.SetAutoHighBeam(false);
+    frontFog_     = true;   vv_.SetFrontFog(true);
+    rearFog_      = true;   vv_.SetRearFog(true);
+
+    // Warnings — SOLID variants only, so a screenshot can't land on a blink-off
+    // beat. The blinking states (absActive / escActive / TPMS fault) share the
+    // same slots and the same icon box, so solid is enough to check geometry.
+    tRegen_  = true;  vv_.SetRegenLimited(true);
+    tAbs_    = true;  vv_.SetAbsFault(true);      // solid amber
+    tBelt_   = true;  vv_.SetSeatbelt(true);
+    tHold_   = true;  vv_.SetVehicleHold(true);
+    tDoor_   = true;  vv_.SetDoorOpen(true);
+
+    // The two shared slots resolve fault-first, so one pass can only ever show the
+    // top branch. `variant` picks which branch to exercise:
+    //   1 = faults      -> stability shows ESC,          park/brake shows BRAKE
+    //   2 = no faults   -> stability shows TRACTION-OFF, park/brake shows PARK
+    const bool faults = (variant != 2);
+
+    tEscF_   = faults;   vv_.SetEscFault(faults);
+    tTc_     = !faults;  vv_.SetTractionOff(!faults);
+    tBrake_  = faults;   vv_.SetBrakeFault(faults);
+    tParkOn_ = !faults;  vv_.SetParkBrakeOn(!faults);
+    tpmsLevel_ = faults ? 2 : 1;   // hard (red) / soft (amber) — both solid
+    vv_.SetTpms(tpmsLevel_);
+
+    // Blinkers blink by nature; hazard lights both so repeated captures will
+    // catch an ON beat.
+    hazard_ = true;   vv_.SetHazard(true);
+}
+
 void MockController::Draw() {
+    if (layoutCheckPending_) {
+        ApplyLayoutCheck(layoutCheckPending_);
+        if (layoutCheckDay_) { dayMode_ = true; vv_.SetDaylight(true); }
+        if (layoutCheckBs_) {
+            bsLeft_ = bsRight_ = layoutCheckBs_;
+            vv_.SetBlindSpot(true,  layoutCheckBs_);
+            vv_.SetBlindSpot(false, layoutCheckBs_);
+        }
+        layoutCheckPending_ = 0;
+    }
+
     ImGui::SetNextWindowPos(ImVec2(0, 0), ImGuiCond_Once);
     ImGui::SetNextWindowSize(ImVec2(480, 980), ImGuiCond_Once);
     ImGui::Begin("Mock Controller");
@@ -197,6 +276,14 @@ void MockController::DrawScenarioSection() {
 
 void MockController::DrawDebugSection() {
     ImGui::TextUnformatted("Debug");
+    if (ImGui::Button("Layout check: faults")) {
+        ApplyLayoutCheck(1);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Layout check: no faults")) {
+        ApplyLayoutCheck(2);
+    }
+
     const auto& svc  = VehicleStateService::Instance();
     const auto& st   = svc.GetState();
     const auto& snap = svc.LastSnapshot();
