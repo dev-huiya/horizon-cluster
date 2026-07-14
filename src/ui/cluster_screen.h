@@ -5,16 +5,28 @@
 // ---------------------------------------------------------------------------
 // ClusterScreen — single LVGL screen for the 1424x280 landscape cluster.
 //
-// 3-tier layout (widths 474 / 476 / 474, 10px inner padding):
-//   LEFT   (0..474)   : 5x2 fixed telltale icon grid (no collapse)
-//   CENTER (474..950) : speed (absolute screen-center x=712), km/h, turn signals,
-//                       AP set-speed (left), road speed-limit sign (right),
-//                       up to 6 safety icons (bottom)
-//   RIGHT  (950..1424): range (km), battery bar (20% dividers), SOC %
+// Layout (rescaled 2026-07: the physical panel reads far smaller than the sim did,
+// so every glyph grew 1.3x, the speed 1.2x, and the icons went 44px -> 58px):
+//
+//   LEFT   : 2x4 telltale grid (was 2x5 — dropped a row to fit the bigger icons)
+//            + gear carousel / motor-power gauge (they cross-fade in the same box)
+//   CENTER : speed at the absolute screen centre (x=712), km/h beneath it,
+//            turn signals top, AP set-speed left, road speed-limit sign right,
+//            and telltales split into two bands:
+//              top    (between the turn signals) — checked while driving
+//              bottom (flanking the km/h unit)   — checked when stopped
+//   RIGHT  : range, battery bar (20% dividers), SOC %
+//
+// Two slots are shared by mutually-rare states, resolved fault-first:
+//   stability   : escFault > escActive(blink) > tractionControlOff
+//   park/brake  : brakeFault > parkBrakeFault > parkBrakeOn
+//
+// The bottom telltales sit either side of the km/h unit rather than on their own
+// row: at 137px the speed digits leave no room for a separate band.
 //
 // Rules:
 //   Create() once during LVGL init; Update() every frame by LvglTask only.
-//   Telltale icons are A8 silhouettes tinted via LVGL recolor.
+//   Telltale icons are A8 silhouettes tinted via LVGL recolor, drawn 1:1.
 // ---------------------------------------------------------------------------
 
 // Independent blink-phase timer. Starts ticking (in the ON phase) the instant
@@ -69,27 +81,26 @@ private:
     lv_obj_t* limitInner_  = nullptr;   // white inner disc (leaves red ring)
     lv_obj_t* limitLabel_  = nullptr;   // number
 
-    // --- Left telltale grid (fixed positions, tinted at runtime) ---
+    // --- Left telltale grid, 2 cols x 4 rows (fixed positions, tinted at runtime) ---
     // col1 (lighting)
     lv_obj_t* ttLowBeam_  = nullptr;
     lv_obj_t* ttHighBeam_ = nullptr;   // shared: high/auto/auto-standby (src swap)
     lv_obj_t* ttPosLamp_  = nullptr;
     lv_obj_t* ttFogFront_ = nullptr;
-    lv_obj_t* ttFogRear_  = nullptr;
-    // col2 (warning)
-    lv_obj_t* ttBrake_ = nullptr;
-    lv_obj_t* ttAbs_   = nullptr;   // fault (solid amber) / active (blink green)
-    lv_obj_t* ttEsc_   = nullptr;   // active/fault (color)
-    lv_obj_t* ttTc_    = nullptr;   // traction control off
-    lv_obj_t* ttPark_  = nullptr;   // park-brake FAULT only (amber)
+    // col2 (warning / powertrain)
+    lv_obj_t* ttRegen_     = nullptr;  // regen limited (moved here from the centre)
+    lv_obj_t* ttAbs_       = nullptr;  // fault (solid amber) / active (blink green)
+    lv_obj_t* ttStability_ = nullptr;  // shared: ESC fault/active + traction-off (src swap)
+    lv_obj_t* ttFogRear_   = nullptr;
 
-    // --- Center-bottom safety icons (6) ---
-    lv_obj_t* sfParkOn_ = nullptr;  // park-brake engaged (red) — leftmost
-    lv_obj_t* sfBelt_   = nullptr;
-    lv_obj_t* sfDoor_   = nullptr;
-    lv_obj_t* sfHold_   = nullptr;
-    lv_obj_t* sfRegen_  = nullptr;
-    lv_obj_t* sfTpms_   = nullptr;
+    // --- Center-top telltales (between the turn signals — the driving band) ---
+    lv_obj_t* ctTpms_ = nullptr;
+    lv_obj_t* ctBelt_ = nullptr;
+    lv_obj_t* ctHold_ = nullptr;
+
+    // --- Center-bottom telltales (flanking the km/h unit — the stopped band) ---
+    lv_obj_t* cbParkBrake_ = nullptr;  // shared: brake fault / park fault / park engaged
+    lv_obj_t* cbDoor_      = nullptr;
 
     // --- Right: range / battery / SOC ---
     lv_obj_t* rangeNumLabel_  = nullptr;
